@@ -1,92 +1,83 @@
 import {
-  CATEGORIES,
-  CATEGORY_META,
-  DEFAULT_PROMPTS,
-  IMAGE_BUILDER_GROUPS,
-  MUSIC_BUILDER_GROUPS,
+  FORTUNES,
+  GALLERY_CATEGORIES,
+  GALLERY_ITEMS,
+  ORIGINALS,
+  TRACKS,
 } from './data.js';
 import {
-  assembleImagePrompt,
-  assembleMusicPrompt,
+  countByCategory,
   escapeHtml,
-  filterPrompts,
-  highlightPlaceholders,
-  normalizePromptDraft,
-  validateImportPayload,
+  filterGalleryItems,
+  formatFortuneShareText,
+  formatTime,
+  getCircularIndex,
+  pickRandomItem,
 } from './core.js';
 import {
-  downloadBackupJson,
-  loadCustomPrompts,
-  loadFavorites,
+  loadDrawCount,
   loadTheme,
-  saveCustomPrompts,
-  saveFavorites,
+  saveDrawCount,
   saveTheme,
 } from './storage.js';
+import { createFireworksController } from './fireworks.js';
+
+const ALL_LIGHTBOX_ITEMS = [...ORIGINALS, ...GALLERY_ITEMS];
 
 const state = {
-  customPrompts: loadCustomPrompts(),
-  favorites: loadFavorites(),
-  category: 'all',
-  query: '',
-  pendingDeleteId: null,
-  builderMode: 'image',
-  builderPrimary: '',
-  bilingual: true,
-  imageSelection: {
-    style: 'cinematic',
-    lighting: 'golden',
-    camera: 'closeup',
-    details: ['texture', 'cleanbg'],
-    negatives: ['anatomy', 'no-text'],
-  },
-  musicSelection: {
-    genre: 'folk',
-    instruments: ['guitar', 'piano'],
-    vocal: 'soft-female',
-    pacing: 'slow',
-  },
+  trackIndex: 0,
+  miniVisible: false,
+  galleryCategory: 'all',
+  lightboxList: ALL_LIGHTBOX_ITEMS,
+  lightboxIndex: -1,
+  lastFortuneId: null,
+  lastBlindBoxId: null,
+  drawCount: loadDrawCount(),
 };
 
 const el = {
   themeToggle: document.getElementById('themeToggle'),
-  statTotal: document.getElementById('statTotal'),
-  statCustom: document.getElementById('statCustom'),
-  categoryTabs: document.getElementById('categoryTabs'),
-  searchInput: document.getElementById('searchInput'),
-  promptGrid: document.getElementById('promptGrid'),
-  emptyState: document.getElementById('emptyState'),
-  resetFilterBtn: document.getElementById('resetFilterBtn'),
-  openAddModalBtn: document.getElementById('openAddModalBtn'),
-  exportBtn: document.getElementById('exportBtn'),
-  importInput: document.getElementById('importInput'),
-  modeImageBtn: document.getElementById('modeImageBtn'),
-  modeMusicBtn: document.getElementById('modeMusicBtn'),
-  builderPrimaryLabel: document.getElementById('builderPrimaryLabel'),
-  builderPrimaryInput: document.getElementById('builderPrimaryInput'),
-  builderGroups: document.getElementById('builderGroups'),
-  bilingualRow: document.getElementById('bilingualRow'),
-  bilingualToggle: document.getElementById('bilingualToggle'),
-  builderOutput: document.getElementById('builderOutput'),
-  builderCharCount: document.getElementById('builderCharCount'),
-  copyBuilderBtn: document.getElementById('copyBuilderBtn'),
-  saveBuilderBtn: document.getElementById('saveBuilderBtn'),
-  clearBuilderBtn: document.getElementById('clearBuilderBtn'),
-  modal: document.getElementById('promptModal'),
-  modalTitle: document.getElementById('modalTitle'),
-  closeModalBtn: document.getElementById('closeModalBtn'),
-  cancelModalBtn: document.getElementById('cancelModalBtn'),
-  promptForm: document.getElementById('promptForm'),
-  promptIdInput: document.getElementById('promptIdInput'),
-  promptTitleInput: document.getElementById('promptTitleInput'),
-  promptCategoryInput: document.getElementById('promptCategoryInput'),
-  promptNoteInput: document.getElementById('promptNoteInput'),
-  promptTagsInput: document.getElementById('promptTagsInput'),
-  promptContentInput: document.getElementById('promptContentInput'),
-  modalError: document.getElementById('modalError'),
+  heroPlayBtn: document.getElementById('heroPlayBtn'),
+  heroFramePlayBtn: document.getElementById('heroFramePlayBtn'),
+  ambientBrowseBtn: document.getElementById('ambientBrowseBtn'),
+  cinemaVideo: document.getElementById('cinemaVideo'),
+  cinemaNowTitle: document.getElementById('cinemaNowTitle'),
+  cinemaNowGenre: document.getElementById('cinemaNowGenre'),
+  trackList: document.getElementById('trackList'),
+  trackQuote: document.getElementById('trackQuote'),
+  trackNote: document.getElementById('trackNote'),
+  originalsShowcase: document.getElementById('originalsShowcase'),
+  galleryTabs: document.getElementById('galleryTabs'),
+  galleryGrid: document.getElementById('galleryGrid'),
+  drawCountBadge: document.getElementById('drawCountBadge'),
+  drawFortuneBtn: document.getElementById('drawFortuneBtn'),
+  randomBoxBtn: document.getElementById('randomBoxBtn'),
+  fortuneCard: document.getElementById('fortuneCard'),
+  miniPlayer: document.getElementById('miniPlayer'),
+  miniProgressTrack: document.getElementById('miniProgressTrack'),
+  miniProgressFill: document.getElementById('miniProgressFill'),
+  miniCover: document.getElementById('miniCover'),
+  miniTitle: document.getElementById('miniTitle'),
+  miniTime: document.getElementById('miniTime'),
+  miniPrevBtn: document.getElementById('miniPrevBtn'),
+  miniPlayBtn: document.getElementById('miniPlayBtn'),
+  miniPlayIcon: document.getElementById('miniPlayIcon'),
+  miniNextBtn: document.getElementById('miniNextBtn'),
+  miniCloseBtn: document.getElementById('miniCloseBtn'),
+  lightbox: document.getElementById('lightbox'),
+  lightboxBadge: document.getElementById('lightboxBadge'),
+  lightboxTitle: document.getElementById('lightboxTitle'),
+  lightboxImg: document.getElementById('lightboxImg'),
+  lightboxCaption: document.getElementById('lightboxCaption'),
+  lightboxDownload: document.getElementById('lightboxDownload'),
+  lightboxClose: document.getElementById('lightboxClose'),
+  lightboxPrev: document.getElementById('lightboxPrev'),
+  lightboxNext: document.getElementById('lightboxNext'),
+  fireworksCanvas: document.getElementById('fireworksCanvas'),
   toast: document.getElementById('toast'),
 };
 
+const fireworks = createFireworksController(el.fireworksCanvas);
 let toastTimer = null;
 
 function showToast(message) {
@@ -95,27 +86,21 @@ function showToast(message) {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     el.toast.hidden = true;
-  }, 2400);
+  }, 2500);
 }
 
 async function copyText(text) {
-  const value = String(text || '').trim();
-  if (!value) {
-    showToast('当前没有可复制的内容');
-    return false;
-  }
-
   try {
     if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(value);
+      await navigator.clipboard.writeText(text);
       return true;
     }
   } catch {
-    // fall through to textarea fallback
+    // fallback below
   }
 
   const helper = document.createElement('textarea');
-  helper.value = value;
+  helper.value = text;
   helper.setAttribute('readonly', '');
   helper.style.position = 'fixed';
   helper.style.opacity = '0';
@@ -131,120 +116,175 @@ async function copyText(text) {
   return ok;
 }
 
-function getAllPrompts() {
-  return [...state.customPrompts, ...DEFAULT_PROMPTS];
+/* Cinema & Mini Player */
+function showMiniPlayer(visible) {
+  state.miniVisible = visible;
+  el.miniPlayer.hidden = !visible;
+  document.body.classList.toggle('has-mini-player', visible);
 }
 
-function updateStats() {
-  const all = getAllPrompts();
-  el.statTotal.textContent = String(all.length);
-  el.statCustom.textContent = String(state.customPrompts.length + state.favorites.size);
+function updateMiniPlayIcon(isPlaying) {
+  el.miniCover.classList.toggle('is-spinning', isPlaying);
+  el.miniPlayIcon.innerHTML = isPlaying
+    ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
+    : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
 }
 
-function renderCategoryTabs() {
-  const all = getAllPrompts();
-  const counts = {
-    all: all.length,
-    favorites: all.filter((p) => state.favorites.has(p.id)).length,
-  };
-  for (const key of Object.keys(CATEGORY_META)) {
-    counts[key] = all.filter((p) => p.category === key).length;
-  }
+function renderTrackList() {
+  const active = TRACKS[state.trackIndex];
+  const isPlaying = !el.cinemaVideo.paused && !el.cinemaVideo.ended;
 
-  el.categoryTabs.innerHTML = CATEGORIES.map((cat) => {
-    const active = state.category === cat.id;
+  el.cinemaNowTitle.textContent = `${active.number} · ${active.title}`;
+  el.cinemaNowGenre.textContent = active.genre;
+  el.trackQuote.textContent = active.highlight;
+  el.trackNote.textContent = active.note;
+
+  el.miniCover.src = active.poster;
+  el.miniTitle.textContent = `${active.title} · ${active.subtitle}`;
+
+  el.trackList.innerHTML = TRACKS.map((track, idx) => {
+    const selected = idx === state.trackIndex;
+    const statusText = selected ? (isPlaying ? '播放中' : '当前选中') : '点击播放';
     return `
-      <button
-        type="button"
-        role="tab"
-        aria-selected="${active}"
-        class="tab-pill ${active ? 'is-active' : ''}"
-        data-category="${cat.id}"
-      >
-        <span>${escapeHtml(cat.label)}</span>
-        <span class="tab-count">${counts[cat.id] ?? 0}</span>
+      <button type="button" class="track-card ${selected ? 'is-active' : ''}" data-track-index="${idx}">
+        <img src="${escapeHtml(track.poster)}" alt="${escapeHtml(track.title)}" class="track-thumb" />
+        <div class="track-info">
+          <div class="track-row">
+            <span class="track-num">${escapeHtml(track.number)}</span>
+            <span class="track-title">${escapeHtml(track.title)}</span>
+          </div>
+          <div class="track-sub">${escapeHtml(track.genre)}</div>
+        </div>
+        <span class="track-status">${statusText}</span>
       </button>
     `;
   }).join('');
 }
 
-function renderPromptCards() {
-  const filtered = filterPrompts(getAllPrompts(), {
-    category: state.category,
-    query: state.query,
-    favorites: state.favorites,
-  });
+function selectTrack(index, autoplay = true) {
+  const safeIndex = getCircularIndex(index, 0, TRACKS.length);
+  const track = TRACKS[safeIndex];
+  const changed = safeIndex !== state.trackIndex;
+  state.trackIndex = safeIndex;
 
-  if (filtered.length === 0) {
-    el.promptGrid.innerHTML = '';
-    el.emptyState.hidden = false;
-    return;
+  if (changed || !el.cinemaVideo.getAttribute('src')) {
+    el.cinemaVideo.poster = track.poster;
+    el.cinemaVideo.src = track.src;
+    el.cinemaVideo.load();
   }
 
-  el.emptyState.hidden = true;
-  el.promptGrid.innerHTML = filtered
+  renderTrackList();
+
+  if (autoplay) {
+    showMiniPlayer(true);
+    const playPromise = el.cinemaVideo.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        showToast('请点一下放映区播放键开启声音');
+      });
+    }
+  }
+}
+
+/* Originals Showcase */
+function renderOriginals() {
+  el.originalsShowcase.innerHTML = ORIGINALS.map((item, idx) => `
+    <figure class="original-card ${item.aspect === 'wide' ? 'is-wide' : ''}">
+      <button
+        type="button"
+        class="original-media-btn"
+        data-open-lightbox="originals"
+        data-item-id="${escapeHtml(item.id)}"
+        aria-label="放大查看 ${escapeHtml(item.title)}"
+      >
+        <img
+          src="${escapeHtml(item.src)}"
+          alt="${escapeHtml(item.title)}"
+          width="${item.width}"
+          height="${item.height}"
+          loading="${idx === 0 ? 'eager' : 'lazy'}"
+        />
+      </button>
+      <figcaption class="original-plaque">
+        <div>
+          <span class="plaque-index">NO. 0${idx + 1} · SCARLET ORIGINAL</span>
+          <h3 class="plaque-title">${escapeHtml(item.title)}</h3>
+          <p class="plaque-caption">${escapeHtml(item.caption)}</p>
+        </div>
+        <a href="${escapeHtml(item.src)}" download="${escapeHtml(item.downloadName)}" class="btn btn-secondary btn-sm">
+          高清保存
+        </a>
+      </figcaption>
+    </figure>
+  `).join('');
+}
+
+/* Curated Gallery */
+function renderGalleryTabs() {
+  const counts = countByCategory(GALLERY_ITEMS, GALLERY_CATEGORIES);
+  el.galleryTabs.innerHTML = GALLERY_CATEGORIES.map((cat) => {
+    const active = state.galleryCategory === cat.id;
+    return `
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${active}"
+        class="filter-pill ${active ? 'is-active' : ''}"
+        data-gallery-category="${cat.id}"
+      >
+        <span>${escapeHtml(cat.label)}</span>
+        <span class="filter-count">${counts[cat.id] ?? 0}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderGalleryGrid() {
+  const items = filterGalleryItems(GALLERY_ITEMS, state.galleryCategory);
+  el.galleryGrid.classList.toggle('is-avatar-mode', state.galleryCategory === 'avatar');
+
+  el.galleryGrid.innerHTML = items
     .map((item) => {
-      const meta = CATEGORY_META[item.category] || { label: '通用' };
-      const isFav = state.favorites.has(item.id);
-      const isConfirmingDelete = state.pendingDeleteId === item.id;
-      const tagsHtml = (item.tags || [])
-        .map((t) => `<span class="mini-tag">#${escapeHtml(t)}</span>`)
-        .join('');
-
+      const isAvatar = item.type === 'avatar';
       return `
-        <article class="prompt-card" data-id="${escapeHtml(item.id)}">
-          <div class="card-top">
-            <div class="card-badges">
-              <span class="cat-badge">${escapeHtml(meta.label)}</span>
-              ${item.custom ? '<span class="custom-badge">本地自建</span>' : ''}
-            </div>
-            <button
-              type="button"
-              class="star-btn ${isFav ? 'is-active' : ''}"
-              data-action="favorite"
-              data-id="${escapeHtml(item.id)}"
-              aria-label="${isFav ? '取消收藏' : '加入收藏'}"
-              title="${isFav ? '取消收藏' : '加入收藏'}"
-            >
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-              </svg>
-            </button>
-          </div>
+        <article class="gallery-card ${isAvatar ? 'is-avatar' : ''}">
+          <button
+            type="button"
+            class="gallery-thumb-btn"
+            data-open-lightbox="gallery"
+            data-item-id="${escapeHtml(item.id)}"
+            aria-label="全屏查看 ${escapeHtml(item.title)}"
+          >
+            <img
+              src="${escapeHtml(item.src)}"
+              alt="${escapeHtml(item.title)}"
+              width="${item.width}"
+              height="${item.height}"
+              loading="lazy"
+            />
+            <span class="gallery-cat-tag">${escapeHtml(item.categoryLabel)}</span>
+          </button>
 
-          <h3 class="card-title">${escapeHtml(item.title)}</h3>
-          ${item.note ? `<p class="card-note">${escapeHtml(item.note)}</p>` : ''}
-
-          <div class="prompt-preview">${highlightPlaceholders(item.content)}</div>
-
-          ${tagsHtml ? `<div class="card-tags">${tagsHtml}</div>` : ''}
-
-          <div class="card-actions">
-            <div class="card-actions-left">
-              <button type="button" class="btn btn-primary btn-sm" data-action="copy" data-id="${escapeHtml(item.id)}">
-                一键复制
+          <div class="gallery-body">
+            <h3 class="gallery-title">${escapeHtml(item.title)}</h3>
+            <p class="gallery-caption">${escapeHtml(item.caption)}</p>
+            <div class="gallery-footer">
+              <button
+                type="button"
+                class="gallery-link-btn"
+                data-open-lightbox="gallery"
+                data-item-id="${escapeHtml(item.id)}"
+              >
+                查看大图
               </button>
-              <button type="button" class="btn btn-ghost btn-sm" data-action="load-builder" data-id="${escapeHtml(item.id)}">
-                载入拼装器
-              </button>
+              <a
+                href="${escapeHtml(item.src)}"
+                download="${escapeHtml(item.downloadName)}"
+                class="gallery-dl-link"
+              >
+                ${isAvatar ? '存为头像' : '保存壁纸'}
+              </a>
             </div>
-            ${
-              item.custom
-                ? `
-              <div class="card-actions-right">
-                <button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="${escapeHtml(item.id)}">编辑</button>
-                <button
-                  type="button"
-                  class="btn btn-danger-ghost btn-sm ${isConfirmingDelete ? 'is-confirming' : ''}"
-                  data-action="delete"
-                  data-id="${escapeHtml(item.id)}"
-                >
-                  ${isConfirmingDelete ? '确认删除？' : '删除'}
-                </button>
-              </div>
-            `
-                : ''
-            }
           </div>
         </article>
       `;
@@ -252,406 +292,321 @@ function renderPromptCards() {
     .join('');
 }
 
-function renderWorkshop() {
-  updateStats();
-  renderCategoryTabs();
-  renderPromptCards();
+/* Lightbox */
+function renderLightbox() {
+  const item = state.lightboxList[state.lightboxIndex];
+  if (!item) return;
+
+  el.lightboxBadge.textContent = item.categoryLabel || 'Scarlet 馆藏';
+  el.lightboxTitle.textContent = item.title;
+  el.lightboxImg.src = item.src;
+  el.lightboxImg.alt = item.title;
+  el.lightboxCaption.textContent = item.caption || '';
+  el.lightboxDownload.href = item.src;
+  el.lightboxDownload.setAttribute('download', item.downloadName || 'scarlet-art.jpg');
 }
 
-/* Builder */
-function renderBuilderGroups() {
-  const isImage = state.builderMode === 'image';
-  const groups = isImage ? IMAGE_BUILDER_GROUPS : MUSIC_BUILDER_GROUPS;
-  const selection = isImage ? state.imageSelection : state.musicSelection;
-
-  el.modeImageBtn.classList.toggle('is-active', isImage);
-  el.modeImageBtn.setAttribute('aria-selected', String(isImage));
-  el.modeMusicBtn.classList.toggle('is-active', !isImage);
-  el.modeMusicBtn.setAttribute('aria-selected', String(!isImage));
-
-  el.builderPrimaryLabel.textContent = isImage ? '画面主体 / 修改意图' : '歌曲主题与情绪关键词';
-  el.builderPrimaryInput.placeholder = isImage
-    ? '例如：窗边看雨的小橘猫，手旁放着一杯温热乌龙茶'
-    : '例如：雨停后的傍晚巷口，带着一点温柔与重新出发的期待';
-  el.bilingualRow.hidden = !isImage;
-
-  el.builderGroups.innerHTML = groups
-    .map((group) => {
-      const current = selection[group.id];
-      const chipsHtml = group.options
-        .map((opt) => {
-          const selected = group.multi
-            ? Array.isArray(current) && current.includes(opt.id)
-            : current === opt.id;
-          return `
-            <button
-              type="button"
-              class="chip-btn ${selected ? 'is-selected' : ''}"
-              data-group="${group.id}"
-              data-option="${opt.id}"
-              data-multi="${group.multi}"
-              aria-pressed="${selected}"
-            >
-              ${escapeHtml(opt.zh)}
-            </button>
-          `;
-        })
-        .join('');
-
-      return `
-        <div class="chip-group">
-          <p class="chip-group-label">${escapeHtml(group.label)}</p>
-          <div class="chip-list">${chipsHtml}</div>
-        </div>
-      `;
-    })
-    .join('');
-}
-
-function syncBuilderOutput() {
-  const text =
-    state.builderMode === 'image'
-      ? assembleImagePrompt({
-          subject: state.builderPrimary,
-          ...state.imageSelection,
-          bilingual: state.bilingual,
-        })
-      : assembleMusicPrompt({
-          theme: state.builderPrimary,
-          ...state.musicSelection,
-        });
-
-  el.builderOutput.value = text;
-  updateBuilderCharCount();
-}
-
-function updateBuilderCharCount() {
-  el.builderCharCount.textContent = `${el.builderOutput.value.length} 字`;
-}
-
-function setBuilderMode(mode) {
-  state.builderMode = mode === 'music' ? 'music' : 'image';
-  renderBuilderGroups();
-  syncBuilderOutput();
-}
-
-/* Modal */
-function openPromptModal(options = {}) {
-  const { prompt = null, prefillContent = '', prefillCategory = 'image' } = options;
-  el.modalError.hidden = true;
-  el.modalError.textContent = '';
-
-  if (prompt) {
-    el.modalTitle.textContent = '编辑本地提示词';
-    el.promptIdInput.value = prompt.id;
-    el.promptTitleInput.value = prompt.title;
-    el.promptCategoryInput.value = prompt.category;
-    el.promptNoteInput.value = prompt.note || '';
-    el.promptTagsInput.value = (prompt.tags || []).join(', ');
-    el.promptContentInput.value = prompt.content;
-  } else {
-    el.modalTitle.textContent = '新建本地提示词';
-    el.promptIdInput.value = '';
-    el.promptTitleInput.value = '';
-    el.promptCategoryInput.value = prefillCategory;
-    el.promptNoteInput.value = '';
-    el.promptTagsInput.value = '';
-    el.promptContentInput.value = prefillContent;
+function openLightboxById(itemId, scope = 'all') {
+  let list = ALL_LIGHTBOX_ITEMS;
+  if (scope === 'originals') {
+    list = ORIGINALS;
+  } else if (scope === 'gallery') {
+    list = filterGalleryItems(GALLERY_ITEMS, state.galleryCategory);
   }
 
-  el.modal.hidden = false;
-  window.setTimeout(() => el.promptTitleInput.focus(), 20);
+  const idx = list.findIndex((item) => item.id === itemId);
+  if (idx < 0) return;
+
+  state.lightboxList = list;
+  state.lightboxIndex = idx;
+  renderLightbox();
+  el.lightbox.hidden = false;
+  document.body.style.overflow = 'hidden';
 }
 
-function closePromptModal() {
-  el.modal.hidden = true;
+function openSingleLightbox(customItem) {
+  state.lightboxList = [customItem];
+  state.lightboxIndex = 0;
+  renderLightbox();
+  el.lightbox.hidden = false;
+  document.body.style.overflow = 'hidden';
 }
 
-/* Theme */
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  saveTheme(theme);
+function closeLightbox() {
+  el.lightbox.hidden = true;
+  document.body.style.overflow = '';
 }
 
+function stepLightbox(delta) {
+  if (el.lightbox.hidden || state.lightboxList.length <= 1) return;
+  state.lightboxIndex = getCircularIndex(state.lightboxIndex, delta, state.lightboxList.length);
+  renderLightbox();
+}
+
+/* 2027 Fortune & Blind Box */
+function updateDrawCountUI() {
+  el.drawCountBadge.textContent = `已摇签 ${state.drawCount} 次`;
+}
+
+function animateFortuneCard() {
+  el.fortuneCard.classList.remove('is-shaking');
+  // force reflow to restart animation cleanly
+  void el.fortuneCard.offsetWidth;
+  el.fortuneCard.classList.add('is-shaking');
+}
+
+function renderFortuneResult(fortune) {
+  el.fortuneCard.classList.remove('is-idle');
+  el.fortuneCard.innerHTML = `
+    <div class="fortune-result">
+      <div>
+        <span class="fortune-rank">${escapeHtml(fortune.rank)}</span>
+        <h4 class="fortune-keyword">${escapeHtml(fortune.keyword)}</h4>
+        <p class="fortune-poem">${escapeHtml(fortune.poem)}</p>
+        <p class="fortune-advice">${escapeHtml(fortune.advice)}</p>
+        <div class="fortune-actions">
+          <a href="${escapeHtml(fortune.image)}" download="${escapeHtml(fortune.downloadName)}" class="btn btn-primary btn-sm">
+            保存这张好运图
+          </a>
+          <button type="button" class="btn btn-gold btn-sm" id="copyFortuneBtn">
+            复制签文发朋友
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="redrawFortuneBtn">
+            再摇一签
+          </button>
+        </div>
+      </div>
+
+      <figure class="fortune-gift-card">
+        <button type="button" class="fortune-gift-btn" id="previewGiftBtn" aria-label="点击放大查看附赠好运图">
+          <img src="${escapeHtml(fortune.image)}" alt="${escapeHtml(fortune.giftLabel)}" />
+        </button>
+        <figcaption class="fortune-gift-label">${escapeHtml(fortune.giftLabel)}</figcaption>
+      </figure>
+    </div>
+  `;
+
+  document.getElementById('copyFortuneBtn')?.addEventListener('click', async () => {
+    const ok = await copyText(formatFortuneShareText(fortune));
+    showToast(ok ? '签文已复制，快发给朋友沾沾喜气吧' : '复制失败，可以手动选中文字');
+  });
+
+  document.getElementById('redrawFortuneBtn')?.addEventListener('click', drawFortune);
+
+  document.getElementById('previewGiftBtn')?.addEventListener('click', () => {
+    openSingleLightbox({
+      title: `${fortune.rank} · ${fortune.keyword}`,
+      categoryLabel: '2027 新春签赠图',
+      src: fortune.image,
+      downloadName: fortune.downloadName,
+      caption: fortune.poem,
+    });
+  });
+}
+
+function renderBlindBoxResult(item) {
+  const isAvatar = item.type === 'avatar';
+  el.fortuneCard.classList.remove('is-idle');
+  el.fortuneCard.innerHTML = `
+    <div class="fortune-result">
+      <div>
+        <span class="fortune-rank">新春盲盒 · ${escapeHtml(item.categoryLabel)}</span>
+        <h4 class="fortune-keyword">${escapeHtml(item.title)}</h4>
+        <p class="fortune-poem">${escapeHtml(item.caption)}</p>
+        <p class="fortune-advice">盲盒已拆开！如果正好戳中你的审美，点下方直接把这张${isAvatar ? '新年头像' : '高清壁纸'}带走吧。</p>
+        <div class="fortune-actions">
+          <a href="${escapeHtml(item.src)}" download="${escapeHtml(item.downloadName)}" class="btn btn-primary btn-sm">
+            ${isAvatar ? '存为新年头像' : '保存高清壁纸'}
+          </a>
+          <button type="button" class="btn btn-gold btn-sm" id="rerollBoxBtn">
+            再拆一个盲盒
+          </button>
+        </div>
+      </div>
+
+      <figure class="fortune-gift-card">
+        <button type="button" class="fortune-gift-btn" id="previewBoxBtn" aria-label="点击放大查看盲盒图片">
+          <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" />
+        </button>
+        <figcaption class="fortune-gift-label">${escapeHtml(item.categoryLabel)} · 点击看大图</figcaption>
+      </figure>
+    </div>
+  `;
+
+  document.getElementById('rerollBoxBtn')?.addEventListener('click', drawBlindBox);
+  document.getElementById('previewBoxBtn')?.addEventListener('click', () => {
+    openSingleLightbox(item);
+  });
+}
+
+function drawFortune() {
+  const picked = pickRandomItem(FORTUNES, state.lastFortuneId);
+  if (!picked) return;
+  state.lastFortuneId = picked.id;
+  state.drawCount += 1;
+  saveDrawCount(state.drawCount);
+  updateDrawCountUI();
+  renderFortuneResult(picked);
+  animateFortuneCard();
+  fireworks.burst();
+  showToast(`抽中「${picked.rank} · ${picked.keyword}」`);
+}
+
+function drawBlindBox() {
+  const picked = pickRandomItem(GALLERY_ITEMS, state.lastBlindBoxId);
+  if (!picked) return;
+  state.lastBlindBoxId = picked.id;
+  renderBlindBoxResult(picked);
+  animateFortuneCard();
+  fireworks.burst();
+  showToast(`盲盒解锁：${picked.title}`);
+}
+
+/* Events */
 function bindEvents() {
   // Theme toggle
   el.themeToggle.addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme') || loadTheme();
     const next = current === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    showToast(next === 'dark' ? '已切换至深色暗夜模式' : '已切换至极简浅色模式');
+    document.documentElement.setAttribute('data-theme', next);
+    saveTheme(next);
+    showToast(next === 'dark' ? '已切回暗夜绯红电影馆' : '已切换至暖宣纸美术馆');
   });
 
-  // Category tabs
-  el.categoryTabs.addEventListener('click', (event) => {
-    const btn = event.target.closest('[data-category]');
-    if (!btn) return;
-    state.category = btn.dataset.category;
-    state.pendingDeleteId = null;
-    renderWorkshop();
-  });
+  // Hero playback actions
+  const launchAlleyFireworks = () => {
+    document.getElementById('cinema').scrollIntoView({ behavior: 'smooth' });
+    selectTrack(0, true);
+  };
+  el.heroPlayBtn.addEventListener('click', launchAlleyFireworks);
+  el.heroFramePlayBtn.addEventListener('click', launchAlleyFireworks);
 
-  // Search
-  el.searchInput.addEventListener('input', (event) => {
-    state.query = event.target.value;
-    state.pendingDeleteId = null;
-    renderPromptCards();
-  });
-
-  el.resetFilterBtn.addEventListener('click', () => {
-    state.category = 'all';
-    state.query = '';
-    el.searchInput.value = '';
-    renderWorkshop();
-  });
-
-  // Card delegation
-  el.promptGrid.addEventListener('click', async (event) => {
-    const btn = event.target.closest('[data-action]');
-    if (!btn) return;
-    const { action, id } = btn.dataset;
-    const prompt = getAllPrompts().find((p) => p.id === id);
-    if (!prompt) return;
-
-    if (action === 'copy') {
-      const ok = await copyText(prompt.content);
-      if (ok) {
-        const original = btn.textContent;
-        btn.textContent = '已复制 ✓';
-        showToast(`已复制「${prompt.title}」`);
-        window.setTimeout(() => {
-          btn.textContent = original;
-        }, 1400);
-      } else {
-        showToast('复制失败，请手动选中文本复制');
-      }
-      return;
-    }
-
-    if (action === 'favorite') {
-      if (state.favorites.has(id)) {
-        state.favorites.delete(id);
-        showToast('已移出收藏');
-      } else {
-        state.favorites.add(id);
-        showToast('已加入本地收藏');
-      }
-      saveFavorites(state.favorites);
-      renderWorkshop();
-      return;
-    }
-
-    if (action === 'load-builder') {
-      const targetMode = prompt.category === 'music' ? 'music' : 'image';
-      setBuilderMode(targetMode);
-      el.builderOutput.value = prompt.content;
-      updateBuilderCharCount();
-      document.getElementById('builder').scrollIntoView({ behavior: 'smooth' });
-      showToast(`已载入「${prompt.title}」，可直接微调`);
-      return;
-    }
-
-    if (action === 'edit' && prompt.custom) {
-      openPromptModal({ prompt });
-      return;
-    }
-
-    if (action === 'delete' && prompt.custom) {
-      if (state.pendingDeleteId !== id) {
-        state.pendingDeleteId = id;
-        renderPromptCards();
-        return;
-      }
-      state.customPrompts = state.customPrompts.filter((p) => p.id !== id);
-      state.favorites.delete(id);
-      state.pendingDeleteId = null;
-      saveCustomPrompts(state.customPrompts);
-      saveFavorites(state.favorites);
-      renderWorkshop();
-      showToast('已删除该本地提示词');
-    }
-  });
-
-  // Modal controls
-  el.openAddModalBtn.addEventListener('click', () => openPromptModal());
-  el.closeModalBtn.addEventListener('click', closePromptModal);
-  el.cancelModalBtn.addEventListener('click', closePromptModal);
-  el.modal.addEventListener('click', (event) => {
-    if (event.target === el.modal) closePromptModal();
-  });
-
-  el.promptForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const editingId = el.promptIdInput.value.trim();
-    const result = normalizePromptDraft({
-      id: editingId || undefined,
-      title: el.promptTitleInput.value,
-      category: el.promptCategoryInput.value,
-      note: el.promptNoteInput.value,
-      tags: el.promptTagsInput.value,
-      content: el.promptContentInput.value,
-    });
-
-    if (!result.ok) {
-      el.modalError.textContent = result.error;
-      el.modalError.hidden = false;
-      return;
-    }
-
-    if (editingId) {
-      state.customPrompts = state.customPrompts.map((item) =>
-        item.id === editingId ? result.prompt : item
-      );
-      showToast('本地提示词已更新');
+  el.ambientBrowseBtn.addEventListener('click', () => {
+    if (el.cinemaVideo.paused) {
+      selectTrack(state.trackIndex, true);
     } else {
-      state.customPrompts = [result.prompt, ...state.customPrompts];
-      showToast('已保存到你的浏览器本地卡片库');
+      showMiniPlayer(true);
     }
-
-    saveCustomPrompts(state.customPrompts);
-    closePromptModal();
-    renderWorkshop();
+    document.getElementById('originals').scrollIntoView({ behavior: 'smooth' });
+    showToast('已开启背景续播，慢慢逛展吧');
   });
 
-  // Backup export & import
-  el.exportBtn.addEventListener('click', () => {
-    downloadBackupJson(state.customPrompts, state.favorites);
-    showToast('备份 JSON 已开始下载');
-  });
-
-  el.importInput.addEventListener('change', async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    try {
-      const text = await file.text();
-      const result = validateImportPayload(text);
-      if (!result.ok) {
-        showToast(result.error);
-        return;
-      }
-
-      const existingMap = new Map(state.customPrompts.map((p) => [p.id, p]));
-      for (const item of result.prompts) {
-        existingMap.set(item.id, item);
-      }
-      state.customPrompts = [...existingMap.values()];
-      for (const favId of result.favorites) {
-        state.favorites.add(favId);
-      }
-
-      saveCustomPrompts(state.customPrompts);
-      saveFavorites(state.favorites);
-      renderWorkshop();
-      showToast(`导入成功：合并 ${result.prompts.length} 条提示词`);
-    } catch {
-      showToast('读取备份文件失败，请重试');
-    }
-  });
-
-  // Builder controls
-  el.modeImageBtn.addEventListener('click', () => setBuilderMode('image'));
-  el.modeMusicBtn.addEventListener('click', () => setBuilderMode('music'));
-
-  el.builderPrimaryInput.addEventListener('input', (event) => {
-    state.builderPrimary = event.target.value;
-    syncBuilderOutput();
-  });
-
-  el.bilingualToggle.addEventListener('change', (event) => {
-    state.bilingual = event.target.checked;
-    syncBuilderOutput();
-  });
-
-  el.builderGroups.addEventListener('click', (event) => {
-    const btn = event.target.closest('.chip-btn');
+  // Track selection
+  el.trackList.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-track-index]');
     if (!btn) return;
-    const { group, option, multi } = btn.dataset;
-    const target = state.builderMode === 'image' ? state.imageSelection : state.musicSelection;
-
-    if (multi === 'true') {
-      const list = Array.isArray(target[group]) ? [...target[group]] : [];
-      const idx = list.indexOf(option);
-      if (idx >= 0) {
-        list.splice(idx, 1);
+    const idx = Number.parseInt(btn.dataset.trackIndex, 10);
+    if (idx === state.trackIndex) {
+      if (el.cinemaVideo.paused) {
+        selectTrack(idx, true);
       } else {
-        list.push(option);
+        el.cinemaVideo.pause();
       }
-      target[group] = list;
-    } else {
-      target[group] = target[group] === option ? '' : option;
-    }
-
-    renderBuilderGroups();
-    syncBuilderOutput();
-  });
-
-  el.builderOutput.addEventListener('input', updateBuilderCharCount);
-
-  el.copyBuilderBtn.addEventListener('click', async () => {
-    const ok = await copyText(el.builderOutput.value);
-    showToast(ok ? '已复制拼装好的提示词' : '当前内容为空，先点选几个标签吧');
-  });
-
-  el.saveBuilderBtn.addEventListener('click', () => {
-    const text = el.builderOutput.value.trim();
-    if (!text) {
-      showToast('请先拼装或输入一段提示词再保存');
       return;
     }
-    openPromptModal({
-      prefillContent: text,
-      prefillCategory: state.builderMode === 'music' ? 'music' : 'image',
-    });
+    selectTrack(idx, true);
   });
 
-  el.clearBuilderBtn.addEventListener('click', () => {
-    state.builderPrimary = '';
-    el.builderPrimaryInput.value = '';
-    if (state.builderMode === 'image') {
-      state.imageSelection = { style: '', lighting: '', camera: '', details: [], negatives: [] };
+  // Sync video events with mini player & track list
+  el.cinemaVideo.addEventListener('play', () => {
+    showMiniPlayer(true);
+    updateMiniPlayIcon(true);
+    renderTrackList();
+  });
+
+  el.cinemaVideo.addEventListener('pause', () => {
+    updateMiniPlayIcon(false);
+    renderTrackList();
+  });
+
+  el.cinemaVideo.addEventListener('ended', () => {
+    const nextIdx = getCircularIndex(state.trackIndex, 1, TRACKS.length);
+    selectTrack(nextIdx, true);
+    showToast(`自动续播下一首：《${TRACKS[nextIdx].title}》`);
+  });
+
+  el.cinemaVideo.addEventListener('timeupdate', () => {
+    const cur = el.cinemaVideo.currentTime || 0;
+    const dur = el.cinemaVideo.duration || 0;
+    el.miniTime.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+    const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+    el.miniProgressFill.style.width = `${pct}%`;
+  });
+
+  // Mini player controls
+  el.miniPlayBtn.addEventListener('click', () => {
+    if (el.cinemaVideo.paused) {
+      el.cinemaVideo.play().catch(() => showToast('请点一下播放键开启声音'));
     } else {
-      state.musicSelection = { genre: '', instruments: [], vocal: '', pacing: '' };
+      el.cinemaVideo.pause();
     }
-    renderBuilderGroups();
-    syncBuilderOutput();
-    showToast('已清空当前拼装配置');
   });
 
-  // Jump shortcut from projects card
-  document.querySelector('[data-jump-music="true"]')?.addEventListener('click', () => {
-    setBuilderMode('music');
+  el.miniPrevBtn.addEventListener('click', () => {
+    selectTrack(getCircularIndex(state.trackIndex, -1, TRACKS.length), true);
   });
 
-  // Global keyboard shortcuts
+  el.miniNextBtn.addEventListener('click', () => {
+    selectTrack(getCircularIndex(state.trackIndex, 1, TRACKS.length), true);
+  });
+
+  el.miniCloseBtn.addEventListener('click', () => {
+    el.cinemaVideo.pause();
+    showMiniPlayer(false);
+  });
+
+  el.miniProgressTrack.addEventListener('click', (event) => {
+    const dur = el.cinemaVideo.duration;
+    if (!Number.isFinite(dur) || dur <= 0) return;
+    const rect = el.miniProgressTrack.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    el.cinemaVideo.currentTime = dur * ratio;
+  });
+
+  // Gallery tabs
+  el.galleryTabs.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-gallery-category]');
+    if (!btn) return;
+    state.galleryCategory = btn.dataset.galleryCategory;
+    renderGalleryTabs();
+    renderGalleryGrid();
+  });
+
+  // Lightbox triggers
+  document.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-open-lightbox]');
+    if (!trigger) return;
+    openLightboxById(trigger.dataset.itemId, trigger.dataset.openLightbox);
+  });
+
+  el.lightboxClose.addEventListener('click', closeLightbox);
+  el.lightboxPrev.addEventListener('click', () => stepLightbox(-1));
+  el.lightboxNext.addEventListener('click', () => stepLightbox(1));
+  el.lightbox.addEventListener('click', (event) => {
+    if (event.target === el.lightbox || event.target.classList.contains('lightbox-stage')) {
+      closeLightbox();
+    }
+  });
+
+  // Fortune actions
+  el.drawFortuneBtn.addEventListener('click', drawFortune);
+  el.randomBoxBtn.addEventListener('click', drawBlindBox);
+
+  // Keyboard shortcuts
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      if (!el.modal.hidden) {
-        closePromptModal();
-      } else if (document.activeElement === el.searchInput && el.searchInput.value) {
-        state.query = '';
-        el.searchInput.value = '';
-        renderPromptCards();
-      }
-      return;
-    }
-
-    if (
-      event.key === '/' &&
-      el.modal.hidden &&
-      !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')
-    ) {
-      event.preventDefault();
-      el.searchInput.focus();
-    }
+    if (el.lightbox.hidden) return;
+    if (event.key === 'Escape') closeLightbox();
+    if (event.key === 'ArrowLeft') stepLightbox(-1);
+    if (event.key === 'ArrowRight') stepLightbox(1);
   });
 }
 
 function init() {
-  renderWorkshop();
-  renderBuilderGroups();
-  syncBuilderOutput();
+  renderTrackList();
+  renderOriginals();
+  renderGalleryTabs();
+  renderGalleryGrid();
+  updateDrawCountUI();
   bindEvents();
 }
 
