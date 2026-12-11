@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sander 的个人主页与 Gemini 提示词工坊：整理 Nano Banana 3 生图、局部改图与 AI 写歌模板，支持本地卡片管理与积木式提示词拼装。" />
+  <title>Sander. — 个人主页 &amp; Gemini 提示词工坊</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sander_lab_theme_v1');
+        var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#about" class="brand" aria-label="Sander 首页">
+        <img src="./assets/favicon.svg" alt="" width="28" height="28" class="brand-icon" />
+        <span class="brand-name">Sander<span class="brand-dot">.</span></span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#about">关于</a>
+        <a href="#workshop">提示词工坊</a>
+        <a href="#builder">积木拼装</a>
+        <a href="#projects">小工具</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a
+          href="https://github.com/Sander-64060"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-ghost btn-sm"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section 1: 个人名片区 -->
+    <section id="about" class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-intro">
+          <div class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>在线运行中 · 持续迭代的个人数字工作台</span>
+          </div>
+
+          <h1 class="hero-title">
+            你好，我是 <span class="accent-text">Sander</span>
+          </h1>
+
+          <p class="hero-bio">
+            计算机科学背景，目前专注探索 <strong>Gemini 生态</strong>与轻量级前端小工具。
+            这里既是我的个人主页，也是我日常打磨 Nano Banana 3 生图、局部改图和 AI 写歌提示词的常驻工坊。
+          </p>
+
+          <div class="focus-tags" aria-label="关注方向">
+            <span class="tag-pill">Nano Banana 3 生图 / 改图</span>
+            <span class="tag-pill">Gemini AI 音乐</span>
+            <span class="tag-pill">轻量 Web 工具</span>
+            <span class="tag-pill">实用工作流</span>
+          </div>
+
+          <div class="hero-actions">
+            <a href="#workshop" class="btn btn-primary">
+              <span>打开提示词工坊</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M19 12l-7 7-7-7"/>
+              </svg>
+            </a>
+            <a href="#builder" class="btn btn-secondary">积木拼装器</a>
+            <a
+              href="https://github.com/Sander-64060"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-ghost"
+            >
+              @Sander-64060 ↗
+            </a>
+          </div>
+        </div>
+
+        <aside class="profile-card" aria-label="工作台概况">
+          <div class="profile-card-head">
+            <div class="avatar-badge" aria-hidden="true">
+              <img src="./assets/favicon.svg" alt="" width="44" height="44" />
+            </div>
+            <div>
+              <div class="profile-name">Sander</div>
+              <div class="profile-handle">Sander-64060.github.io</div>
+            </div>
+          </div>
+
+          <dl class="profile-meta">
+            <div class="meta-row">
+              <dt>当前主线</dt>
+              <dd>Gemini 提示词沉淀 &amp; 实用小工具实验</dd>
+            </div>
+            <div class="meta-row">
+              <dt>技术栈</dt>
+              <dd>纯原生 HTML / CSS / ES Modules</dd>
+            </div>
+            <div class="meta-row">
+              <dt>隐私策略</dt>
+              <dd>自定义提示词仅存浏览器本地，不上传</dd>
+            </div>
+          </dl>
+
+          <div class="profile-stats">
+            <div class="stat-box">
+              <span id="statTotal" class="stat-value">8</span>
+              <span class="stat-label">可用提示词</span>
+            </div>
+            <div class="stat-box">
+              <span id="statCustom" class="stat-value">0</span>
+              <span class="stat-label">我的本地收藏</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-value">0</span>
+              <span class="stat-label">后端依赖</span>
+            </div>
+          </div>
+
+          <div class="music-slot">
+            <span class="music-slot-badge">彩蛋预留</span>
+            <p class="music-slot-text">AI 音乐灵感角已就位，后续可随时挂入原创歌词与试听卡片。</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 2: Gemini 提示词工坊 · 卡片库 -->
+    <section id="workshop" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">PROMPT WORKSHOP</p>
+            <h2 class="section-title">Gemini 提示词卡片库</h2>
+            <p class="section-desc">
+              高亮的 <mark class="placeholder-token">[方括号]</mark> 片段可直接按需替换；你可以随时新增自己的私藏提示词，数据仅保存在当前浏览器本地。
+            </p>
+          </div>
+
+          <div class="workshop-cta">
+            <button id="openAddModalBtn" class="btn btn-primary" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>新建提示词</span>
+            </button>
+            <button id="exportBtn" class="btn btn-secondary" type="button" title="将本地提示词与收藏导出为 JSON 备份">导出备份</button>
+            <label class="btn btn-ghost file-trigger" title="从 JSON 备份文件恢复">
+              <span>导入</span>
+              <input id="importInput" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div id="categoryTabs" class="category-tabs" role="tablist" aria-label="提示词分类"></div>
+
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              class="search-input"
+              placeholder="搜索标题、关键词或标签…（按 / 聚焦）"
+              autocomplete="off"
+              aria-label="搜索提示词"
+            />
+          </div>
+        </div>
+
+        <div id="promptGrid" class="prompt-grid" aria-live="polite"></div>
+
+        <div id="emptyState" class="empty-state" hidden>
+          <p class="empty-title">没有找到匹配的提示词</p>
+          <p class="empty-desc">试试清空搜索关键词、切换分类，或者直接新建一条属于你的本地模板。</p>
+          <button id="resetFilterBtn" class="btn btn-secondary btn-sm" type="button">重置筛选</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 积木拼装生成器 -->
+    <section id="builder" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">PROMPT BUILDER</p>
+            <h2 class="section-title">积木拼装生成器</h2>
+            <p class="section-desc">
+              点选画风、光影、镜头或曲风乐器，实时拼出结构化提示词；满意的话一键复制，或者直接存入你的本地卡片库。
+            </p>
+          </div>
+
+          <div class="mode-switch" role="tablist" aria-label="拼装模式">
+            <button id="modeImageBtn" class="mode-btn is-active" type="button" role="tab" aria-selected="true" data-mode="image">
+              生图 / 改图拼装
+            </button>
+            <button id="modeMusicBtn" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="music">
+              AI 写歌风格拼装
+            </button>
+          </div>
+        </div>
+
+        <div class="builder-layout">
+          <div class="builder-controls">
+            <div class="field-block">
+              <label id="builderPrimaryLabel" for="builderPrimaryInput" class="field-label">画面主体描述</label>
+              <input
+                id="builderPrimaryInput"
+                type="text"
+                class="text-input"
+                placeholder="例如：窗边看雨的白猫，手旁放着一杯温热乌龙茶"
+              />
+            </div>
+
+            <div id="builderGroups" class="chip-groups"></div>
+
+            <div id="bilingualRow" class="toggle-row">
+              <label class="checkbox-label">
+                <input id="bilingualToggle" type="checkbox" checked />
+                <span>附加英文强化标签（推荐用于 Nano Banana 3 / Gemini 生图）</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="builder-output-panel">
+            <div class="output-head">
+              <span class="output-title">实时生成结果（可直接微调）</span>
+              <span id="builderCharCount" class="char-count">0 字</span>
+            </div>
+
+            <textarea
+              id="builderOutput"
+              class="output-textarea"
+              rows="11"
+              placeholder="在左侧输入主体或点选任意标签，这里会实时拼出完整的 Gemini 提示词…"
+              aria-label="拼装生成的提示词"
+            ></textarea>
+
+            <div class="output-actions">
+              <button id="copyBuilderBtn" class="btn btn-primary" type="button">一键复制</button>
+              <button id="saveBuilderBtn" class="btn btn-secondary" type="button">存入我的卡片库</button>
+              <button id="clearBuilderBtn" class="btn btn-ghost" type="button">清空重置</button>
+            </div>
+
+            <p class="output-tip">
+              小提示：复制后可直接粘贴到 Gemini 对话框；若用于局部改图，记得勾上「不随意新增无关杂物」。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: 小工具与作品展位 -->
+    <section id="projects" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">LAB &amp; PROJECTS</p>
+            <h2 class="section-title">轻量小工具展位</h2>
+            <p class="section-desc">这里用来收纳我陆续折腾出来的实用小工具和有趣实验，后续每上线一个新东西就会挂进来。</p>
+          </div>
+        </div>
+
+        <div class="project-grid">
+          <article class="project-card is-live">
+            <div class="project-top">
+              <span class="project-badge badge-live">已上线</span>
+              <span class="project-stack">HTML · CSS · JS</span>
+            </div>
+            <h3 class="project-title">Gemini 提示词工坊</h3>
+            <p class="project-desc">
+              集成模板库、本地隐私收藏、JSON 备份与双模式积木拼装，打开浏览器就能顺手打磨生图与写歌提示词。
+            </p>
+            <a href="#workshop" class="project-link">立即使用 ↑</a>
+          </article>
+
+          <article class="project-card">
+            <div class="project-top">
+              <span class="project-badge badge-planned">预留展位</span>
+              <span class="project-stack">Gemini Music · 彩蛋</span>
+            </div>
+            <h3 class="project-title">AI 音乐灵感墙</h3>
+            <p class="project-desc">
+              预留用来收纳原创歌词卡片与 Gemini 音乐实验片段，挑选满意的作品放进来当作主页小彩蛋。
+            </p>
+            <a href="#builder" class="project-link" data-jump-music="true">先去拼写歌提示词 →</a>
+          </article>
+
+          <article class="project-card">
+            <div class="project-top">
+              <span class="project-badge badge-planned">筹备中</span>
+              <span class="project-stack">Tools · Scripts</span>
+            </div>
+            <h3 class="project-title">下一个轻量效率工具</h3>
+            <p class="project-desc">
+              持续探索结合计算机基础与 Gemini 生态的轻量浏览器工具、插件或自动化脚本，欢迎来 GitHub 逛逛。
+            </p>
+            <a
+              href="https://github.com/Sander-64060?tab=repositories"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="project-link"
+            >
+              查看 GitHub 仓库 ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <p class="footer-copy">© 2026 Sander · Pure HTML / CSS / JS · Hosted on GitHub Pages</p>
+        <p class="footer-privacy">隐私说明：你自定义新建的提示词与收藏仅保存在当前浏览器的 localStorage 中，不会发送到任何外部服务器。</p>
+      </div>
+      <a href="#about" class="btn btn-ghost btn-sm">回到顶部 ↑</a>
+    </div>
+  </footer>
+
+  <!-- 新建 / 编辑提示词模态框 -->
+  <div id="promptModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="modalTitle" class="modal-title">新建本地提示词</h3>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="关闭弹窗">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="promptForm" class="modal-form" novalidate>
+        <input id="promptIdInput" type="hidden" />
+
+        <div class="form-row-2">
+          <div class="field-block">
+            <label for="promptTitleInput" class="field-label">标题 <span class="req">*</span></label>
+            <input id="promptTitleInput" type="text" class="text-input" maxlength="80" placeholder="例如：雨夜复古人像构图" required />
+          </div>
+
+          <div class="field-block">
+            <label for="promptCategoryInput" class="field-label">分类</label>
+            <select id="promptCategoryInput" class="text-input">
+              <option value="image">生图 · Nano Banana</option>
+              <option value="edit">局部改图</option>
+              <option value="music">AI 写歌 · Lyria</option>
+              <option value="code">效率与代码</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label for="promptNoteInput" class="field-label">使用说明（选填）</label>
+          <input id="promptNoteInput" type="text" class="text-input" maxlength="200" placeholder="简单记一句适用场景或避坑备注" />
+        </div>
+
+        <div class="field-block">
+          <label for="promptTagsInput" class="field-label">标签（选填，用逗号或空格分隔，最多 6 个）</label>
+          <input id="promptTagsInput" type="text" class="text-input" placeholder="例如：电影感, 85mm, 个人收藏" />
+        </div>
+
+        <div class="field-block">
+          <label for="promptContentInput" class="field-label">提示词正文 <span class="req">*</span></label>
+          <textarea
+            id="promptContentInput"
+            class="output-textarea modal-textarea"
+            rows="7"
+            maxlength="5000"
+            placeholder="输入完整提示词，支持用 [方括号] 标记以后需要替换的变量…"
+            required
+          ></textarea>
+        </div>
+
+        <p id="modalError" class="form-error" role="alert" hidden></p>
+
+        <div class="modal-footer">
+          <span class="local-hint">仅保存在本机浏览器</span>
+          <div class="modal-actions">
+            <button id="cancelModalBtn" class="btn btn-ghost" type="button">取消</button>
+            <button type="submit" class="btn btn-primary">保存提示词</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
