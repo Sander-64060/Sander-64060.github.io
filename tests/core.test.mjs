@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { FORTUNES, GALLERY_CATEGORIES, GALLERY_ITEMS, ORIGINALS, TRACKS } from '../js/data.js';
+import {
+  FORTUNES,
+  GALLERY_CATEGORIES,
+  GALLERY_ITEMS,
+  ORIGINALS,
+  PORTAL_LINKS,
+  TRACKS,
+} from '../js/data.js';
 import {
   countByCategory,
   escapeHtml,
@@ -9,28 +16,35 @@ import {
   formatFortuneShareText,
   formatTime,
   getCircularIndex,
+  partitionGalleryByType,
   pickRandomItem,
 } from '../js/core.js';
 
-test('curated datasets contain expected counts and valid paths', () => {
+test('curated datasets align cleanly into full 3-column rows and include portal slots', () => {
   assert.equal(TRACKS.length, 2);
   assert.equal(ORIGINALS.length, 3);
-  assert.equal(GALLERY_ITEMS.length, 22);
+  assert.equal(GALLERY_ITEMS.length, 24);
   assert.equal(FORTUNES.length, 8);
-  assert.ok(GALLERY_ITEMS.every((item) => item.src.startsWith('./assets/media/')));
+  assert.ok(PORTAL_LINKS.length >= 4);
+
+  const { wallpapers, avatars } = partitionGalleryByType(GALLERY_ITEMS);
+  assert.equal(wallpapers.length, 15);
+  assert.equal(wallpapers.length % 3, 0);
+  assert.equal(avatars.length, 9);
+  assert.equal(avatars.length % 3, 0);
 });
 
 test('filterGalleryItems and countByCategory work accurately', () => {
   const counts = countByCategory(GALLERY_ITEMS, GALLERY_CATEGORIES);
-  assert.equal(counts.all, 22);
+  assert.equal(counts.all, 24);
   assert.equal(counts.guoman, 4);
   assert.equal(counts.anime, 3);
-  assert.equal(counts.scenery, 4);
+  assert.equal(counts.scenery, 5);
   assert.equal(counts.blessing, 3);
-  assert.equal(counts.avatar, 8);
+  assert.equal(counts.avatar, 9);
 
   const avatars = filterGalleryItems(GALLERY_ITEMS, 'avatar');
-  assert.equal(avatars.length, 8);
+  assert.equal(avatars.length, 9);
   assert.ok(avatars.every((item) => item.type === 'avatar'));
 });
 

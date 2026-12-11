@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Scarlet 的跨年个人创作馆：原创 MV《巷口烟火》《月亮缺了一角》、电影感夜色摄影、严选壁纸与头像墙，以及 2027 新春求好运签盲盒。" />
+  <meta name="description" content="Scarlet 的跨年个人创作馆：原创 MV《巷口烟火》《月亮缺了一角》、电影感夜色摄影、沉浸漫游画廊与头像墙，以及 2027 新春求好运签。" />
   <title>Scarlet. — 跨年个人创作馆</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <script>
@@ -17,7 +17,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=202702" />
+  <link rel="stylesheet" href="./styles.css?v=202703" />
 </head>
 <body>
   <canvas id="fireworksCanvas" class="fireworks-canvas" aria-hidden="true"></canvas>
@@ -35,6 +35,7 @@
         <a href="#originals">原创影像</a>
         <a href="#gallery">精选画廊</a>
         <a href="#fortune">新春求签</a>
+        <a href="#portals">更多入口</a>
       </nav>
 
       <div class="header-actions">
@@ -95,7 +96,7 @@
             <a href="#fortune" class="btn btn-gold">
               <span>摇一支 2027 好运签</span>
             </a>
-            <a href="#gallery" class="btn btn-ghost">逛逛精选画廊</a>
+            <button id="heroTourBtn" type="button" class="btn btn-ghost">进入沉浸漫游</button>
           </div>
 
           <div class="hero-metrics" aria-label="馆藏一览">
@@ -110,7 +111,7 @@
             </div>
             <div class="metric-sep" aria-hidden="true"></div>
             <div class="metric-item">
-              <span class="metric-num">22</span>
+              <span class="metric-num">24</span>
               <span class="metric-label">严选壁纸与头像</span>
             </div>
           </div>
@@ -149,7 +150,7 @@
             <p class="section-eyebrow">ORIGINAL CINEMA &amp; RADIO</p>
             <h2 class="section-title">音乐放映厅</h2>
             <p class="section-desc">
-              大屏直接看 MV，也可以开启背景续播——往下逛画廊、翻新年签时，旋律会留在底部迷你播放条里安静陪着你。
+              大屏直接看 MV，也可以开启背景续播——往下逛画廊、沉浸漫游或翻新年签时，旋律会留在底部迷你播放条里安静陪着你。
             </p>
           </div>
           <button id="ambientBrowseBtn" type="button" class="btn btn-secondary btn-sm">
@@ -191,7 +192,7 @@
       </div>
     </section>
 
-    <!-- Section 2: Scarlet 原创影像展区 -->
+    <!-- Section 2: Scarlet 原创光影特展（紧凑三联画） -->
     <section id="originals" class="section section-alt">
       <div class="container">
         <div class="section-head">
@@ -199,34 +200,42 @@
             <p class="section-eyebrow">SCARLET ORIGINALS</p>
             <h2 class="section-title">原创光影特展</h2>
             <p class="section-desc">
-              三张亲手磨出来的光影作品：一场雨后石板巷的温柔烟火，与两帧深夜电影感的暗调瞬间。点击任意画面可全屏欣赏或高清保存。
+              三联画紧凑展陈，一屏尽览《巷口烟火》与两帧深夜电影摄影；点击任意画框即可进入无裁剪全屏灯箱欣赏或保存。
             </p>
           </div>
         </div>
 
-        <div id="originalsShowcase" class="originals-showcase"></div>
+        <div id="originalsShowcase" class="originals-triptych"></div>
       </div>
     </section>
 
-    <!-- Section 3: 精选画廊 & 新年头像自取墙 -->
-    <section id="gallery" class="section">
+    <!-- Section 3: 精选画廊 & 新年头像自取墙（分区满行 + 电影漫游感） -->
+    <section id="gallery" class="section gallery-world-section">
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="section-eyebrow">CURATED COLLECTION</p>
+            <p class="section-eyebrow">CURATED CINEMA GALLERY</p>
             <h2 class="section-title">精选画廊与头像墙</h2>
             <p class="section-desc">
-              从图库里挑出的 14 张心头好壁纸与 8 张高颜值头像，全都压好了轻量高清网页版，看中哪张点开直接存走。
+              15 张严选壁纸（5 满行）与 9 张精选头像（3 满行）分厅陈列；每一帧都带缓慢电影推镜感，也可一键开启「沉浸漫游」走进画中世界。
             </p>
           </div>
+
+          <button id="openTourBtn" type="button" class="btn btn-gold">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"></polygon>
+            </svg>
+            <span>进入沉浸漫游</span>
+          </button>
         </div>
 
         <div id="galleryTabs" class="filter-tabs" role="tablist" aria-label="画廊分类"></div>
-        <div id="galleryGrid" class="gallery-grid" aria-live="polite"></div>
+        <div id="gallerySections" class="gallery-sections" aria-live="polite"></div>
       </div>
     </section>
 
-    <!-- Section 4: 2027 新春求好运签 + 轻烟花盲盒 -->
+    <!-- Section 4: 2027 新春求好运签 + 高燃礼花特效 -->
     <section id="fortune" class="section section-alt fortune-section">
       <div class="container">
         <div class="section-head">
@@ -234,7 +243,7 @@
             <p class="section-eyebrow">NEW YEAR 2027 · INTERACTIVE EGG</p>
             <h2 class="section-title">2027 新春求好运签</h2>
             <p class="section-desc">
-              快过年啦，来摇一支属于你的 2027 上上签吧。每一签都会随机附赠一张高清祈福壁纸或新年头像，喜欢可以直接存走发朋友圈。
+              快过年啦，来摇一支属于你的 2027 上上签吧。摇签揭晓瞬间自带升空礼花弹、鎏金彩屑雨与红印盖戳特效，并附赠一张高清祈福壁纸或新年头像。
             </p>
           </div>
           <span id="drawCountBadge" class="draw-count-badge">已摇签 0 次</span>
@@ -242,14 +251,15 @@
 
         <div class="fortune-stage">
           <div class="fortune-console">
-            <div class="seal-emblem" aria-hidden="true">
+            <div id="sealEmblem" class="seal-emblem" aria-hidden="true">
+              <span class="seal-ring"></span>
               <span class="seal-year">2027</span>
               <span class="seal-char">吉</span>
             </div>
 
-            <h3 class="console-title"> Scarlet 的新春好运签筒</h3>
+            <h3 class="console-title">Scarlet 的新春好运签筒</h3>
             <p class="console-desc">
-              轻点下方按钮，摇出一支新年上上签并绽放跨年微烟花；也可以直接开启随机壁纸 / 头像盲盒，给微信换个喜庆新造型。
+              点一下摇签祈福，签筒蓄力翻出 2027 专属上上签，满屏烟花与金红彩屑一起为你贺岁；也可以直接拆一个随机壁纸 / 头像盲盒。
             </p>
 
             <div class="console-actions">
@@ -261,7 +271,7 @@
               </button>
             </div>
 
-            <p class="console-tip">小彩蛋：中签时夜空会绽放几朵暖金绯红烟花，多摇几次可以解锁全部 8 支不同签文。</p>
+            <p class="console-tip">小提示：开启声音时揭晓瞬间还配有轻柔五声风铃音效，多摇几次可集齐 8 支不同签文。</p>
           </div>
 
           <div id="fortuneCard" class="fortune-card is-idle" aria-live="polite">
@@ -281,22 +291,29 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="footer-left">
-        <p class="footer-copy">© 2026–2027 Scarlet · 愿新岁所求皆如愿，顺顺当当，自在如风</p>
-        <p class="footer-sub">纯原生静态构建 · Hosted on GitHub Pages</p>
+  <!-- 页脚 + 未来跳转扩展接口 -->
+  <footer id="portals" class="site-footer">
+    <div class="container">
+      <div class="portal-section">
+        <div class="portal-head">
+          <div>
+            <p class="section-eyebrow">MORE PORTALS · EXTENSIBLE</p>
+            <h2 class="portal-heading">更多入口与扩展传送门</h2>
+          </div>
+          <span class="portal-dev-hint">扩展接口：js/data.js → PORTAL_LINKS</span>
+        </div>
+
+        <div id="portalGrid" class="portal-grid"></div>
       </div>
-      <div class="footer-right">
-        <a
-          href="https://github.com/Sander-64060"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-ghost btn-sm"
-        >
-          GitHub ↗
-        </a>
-        <a href="#top" class="btn btn-ghost btn-sm">回到顶部 ↑</a>
+
+      <div class="footer-bottom">
+        <div class="footer-left">
+          <p class="footer-copy">© 2026–2027 Scarlet · 愿新岁所求皆如愿，顺顺当当，自在如风</p>
+          <p class="footer-sub">纯原生静态构建 · Hosted on GitHub Pages</p>
+        </div>
+        <div class="footer-right">
+          <a href="#top" class="btn btn-ghost btn-sm">回到顶部 ↑</a>
+        </div>
       </div>
     </div>
   </footer>
@@ -367,9 +384,53 @@
     <p id="lightboxCaption" class="lightbox-caption"></p>
   </div>
 
+  <!-- 全屏沉浸电影漫游模式 -->
+  <div id="cinemaTour" class="cinema-tour" hidden role="dialog" aria-modal="true" aria-label="Scarlet 沉浸电影漫游">
+    <div class="tour-viewport">
+      <img id="tourImgA" class="tour-slide" src="" alt="" />
+      <img id="tourImgB" class="tour-slide" src="" alt="" />
+      <div class="tour-vignette" aria-hidden="true"></div>
+    </div>
+
+    <div class="tour-hud tour-hud-top">
+      <div class="tour-brand">
+        <span class="tour-rec-dot" aria-hidden="true"></span>
+        <span>SCARLET CINEMA WALKTHROUGH</span>
+        <span id="tourCounter" class="tour-counter">01 / 27</span>
+      </div>
+      <div class="tour-top-actions">
+        <button id="tourMusicBtn" type="button" class="btn btn-gold btn-sm">开启背景音乐</button>
+        <a id="tourDownloadBtn" href="#" download class="btn btn-secondary btn-sm">保存这一帧</a>
+        <button id="tourCloseBtn" type="button" class="icon-btn" aria-label="退出沉浸漫游" title="退出 (Esc)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="tour-hud tour-hud-bottom">
+      <div class="tour-subtitle-block">
+        <span id="tourBadge" class="lightbox-badge"></span>
+        <h3 id="tourTitle" class="tour-title"></h3>
+        <p id="tourCaption" class="tour-caption"></p>
+      </div>
+
+      <div class="tour-controls">
+        <button id="tourPrevBtn" type="button" class="btn btn-ghost btn-sm">上一幕</button>
+        <button id="tourPauseBtn" type="button" class="btn btn-primary btn-sm">暂停漫游</button>
+        <button id="tourNextBtn" type="button" class="btn btn-ghost btn-sm">下一幕</button>
+      </div>
+    </div>
+
+    <div class="tour-progress-bar">
+      <div id="tourProgressFill" class="tour-progress-fill"></div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./js/app.js?v=202702"></script>
+  <script type="module" src="./js/app.js?v=202703"></script>
 </body>
 </html>

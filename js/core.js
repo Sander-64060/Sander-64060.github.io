@@ -13,6 +13,19 @@ export function filterGalleryItems(items, category = 'all') {
   return items.filter((item) => item.category === category);
 }
 
+export function partitionGalleryByType(items) {
+  const wallpapers = [];
+  const avatars = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    if (item.type === 'avatar') {
+      avatars.push(item);
+    } else {
+      wallpapers.push(item);
+    }
+  }
+  return { wallpapers, avatars };
+}
+
 export function countByCategory(items, categories) {
   const counts = { all: Array.isArray(items) ? items.length : 0 };
   for (const cat of categories) {

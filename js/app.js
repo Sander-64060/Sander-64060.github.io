@@ -3,6 +3,7 @@ import {
   GALLERY_CATEGORIES,
   GALLERY_ITEMS,
   ORIGINALS,
+  PORTAL_LINKS,
   TRACKS,
 } from './data.js';
 import {
@@ -12,6 +13,7 @@ import {
   formatFortuneShareText,
   formatTime,
   getCircularIndex,
+  partitionGalleryByType,
   pickRandomItem,
 } from './core.js';
 import {
@@ -20,25 +22,33 @@ import {
   saveDrawCount,
   saveTheme,
 } from './storage.js';
-import { createFireworksController } from './fireworks.js';
+import { createFireworksController, playFortuneChime } from './fireworks.js';
 
-const ALL_LIGHTBOX_ITEMS = [...ORIGINALS, ...GALLERY_ITEMS];
+const ALL_WORKS = [...ORIGINALS, ...GALLERY_ITEMS];
 
 const state = {
   trackIndex: 0,
   miniVisible: false,
   galleryCategory: 'all',
-  lightboxList: ALL_LIGHTBOX_ITEMS,
+  lightboxList: ALL_WORKS,
   lightboxIndex: -1,
   lastFortuneId: null,
   lastBlindBoxId: null,
+  isDrawing: false,
   drawCount: loadDrawCount(),
+  tourOpen: false,
+  tourPaused: false,
+  tourIndex: 0,
+  tourSlot: 'A',
+  tourTimer: null,
 };
 
 const el = {
   themeToggle: document.getElementById('themeToggle'),
   heroPlayBtn: document.getElementById('heroPlayBtn'),
   heroFramePlayBtn: document.getElementById('heroFramePlayBtn'),
+  heroTourBtn: document.getElementById('heroTourBtn'),
+  openTourBtn: document.getElementById('openTourBtn'),
   ambientBrowseBtn: document.getElementById('ambientBrowseBtn'),
   cinemaVideo: document.getElementById('cinemaVideo'),
   cinemaNowTitle: document.getElementById('cinemaNowTitle'),
@@ -48,11 +58,13 @@ const el = {
   trackNote: document.getElementById('trackNote'),
   originalsShowcase: document.getElementById('originalsShowcase'),
   galleryTabs: document.getElementById('galleryTabs'),
-  galleryGrid: document.getElementById('galleryGrid'),
+  gallerySections: document.getElementById('gallerySections'),
   drawCountBadge: document.getElementById('drawCountBadge'),
+  sealEmblem: document.getElementById('sealEmblem'),
   drawFortuneBtn: document.getElementById('drawFortuneBtn'),
   randomBoxBtn: document.getElementById('randomBoxBtn'),
   fortuneCard: document.getElementById('fortuneCard'),
+  portalGrid: document.getElementById('portalGrid'),
   miniPlayer: document.getElementById('miniPlayer'),
   miniProgressTrack: document.getElementById('miniProgressTrack'),
   miniProgressFill: document.getElementById('miniProgressFill'),
@@ -73,12 +85,27 @@ const el = {
   lightboxClose: document.getElementById('lightboxClose'),
   lightboxPrev: document.getElementById('lightboxPrev'),
   lightboxNext: document.getElementById('lightboxNext'),
+  cinemaTour: document.getElementById('cinemaTour'),
+  tourImgA: document.getElementById('tourImgA'),
+  tourImgB: document.getElementById('tourImgB'),
+  tourCounter: document.getElementById('tourCounter'),
+  tourBadge: document.getElementById('tourBadge'),
+  tourTitle: document.getElementById('tourTitle'),
+  tourCaption: document.getElementById('tourCaption'),
+  tourProgressFill: document.getElementById('tourProgressFill'),
+  tourMusicBtn: document.getElementById('tourMusicBtn'),
+  tourDownloadBtn: document.getElementById('tourDownloadBtn'),
+  tourCloseBtn: document.getElementById('tourCloseBtn'),
+  tourPrevBtn: document.getElementById('tourPrevBtn'),
+  tourPauseBtn: document.getElementById('tourPauseBtn'),
+  tourNextBtn: document.getElementById('tourNextBtn'),
   fireworksCanvas: document.getElementById('fireworksCanvas'),
   toast: document.getElementById('toast'),
 };
 
 const fireworks = createFireworksController(el.fireworksCanvas);
 let toastTimer = null;
+let revealObserver = null;
 
 function showToast(message) {
   el.toast.textContent = message;
@@ -86,7 +113,7 @@ function showToast(message) {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     el.toast.hidden = true;
-  }, 2500);
+  }, 2600);
 }
 
 async function copyText(text) {
@@ -116,6 +143,31 @@ async function copyText(text) {
   return ok;
 }
 
+/* Scroll-Driven Cinema Reveal Observer */
+function observeReveals(container = document) {
+  const nodes = container.querySelectorAll('.reveal-card');
+  if (!('IntersectionObserver' in window)) {
+    nodes.forEach((n) => n.classList.add('is-visible'));
+    return;
+  }
+
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
+    );
+  }
+
+  nodes.forEach((node) => revealObserver.observe(node));
+}
+
 /* Cinema & Mini Player */
 function showMiniPlayer(visible) {
   state.miniVisible = visible;
@@ -123,11 +175,12 @@ function showMiniPlayer(visible) {
   document.body.classList.toggle('has-mini-player', visible);
 }
 
-function updateMiniPlayIcon(isPlaying) {
+function updateMusicButtons(isPlaying) {
   el.miniCover.classList.toggle('is-spinning', isPlaying);
   el.miniPlayIcon.innerHTML = isPlaying
     ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
     : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+  el.tourMusicBtn.textContent = isPlaying ? '暂停背景音乐' : '开启背景音乐';
 }
 
 function renderTrackList() {
@@ -141,6 +194,7 @@ function renderTrackList() {
 
   el.miniCover.src = active.poster;
   el.miniTitle.textContent = `${active.title} · ${active.subtitle}`;
+  updateMusicButtons(isPlaying);
 
   el.trackList.innerHTML = TRACKS.map((track, idx) => {
     const selected = idx === state.trackIndex;
@@ -180,46 +234,67 @@ function selectTrack(index, autoplay = true) {
     const playPromise = el.cinemaVideo.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        showToast('请点一下放映区播放键开启声音');
+        showToast('请点一下播放键开启声音');
       });
     }
   }
 }
 
-/* Originals Showcase */
+/* Originals Compact Triptych */
 function renderOriginals() {
-  el.originalsShowcase.innerHTML = ORIGINALS.map((item, idx) => `
-    <figure class="original-card ${item.aspect === 'wide' ? 'is-wide' : ''}">
+  el.originalsShowcase.innerHTML = ORIGINALS.map(
+    (item, idx) => `
+    <figure
+      class="original-card reveal-card"
+      style="--stagger: ${idx * 100}ms; --drift-delay: -${idx * 4}s;"
+    >
       <button
         type="button"
         class="original-media-btn"
         data-open-lightbox="originals"
         data-item-id="${escapeHtml(item.id)}"
-        aria-label="放大查看 ${escapeHtml(item.title)}"
+        aria-label="放大查看原图 ${escapeHtml(item.title)}"
       >
         <img
           src="${escapeHtml(item.src)}"
           alt="${escapeHtml(item.title)}"
           width="${item.width}"
           height="${item.height}"
+          style="object-position: ${escapeHtml(item.focusPos || 'center center')};"
           loading="${idx === 0 ? 'eager' : 'lazy'}"
         />
       </button>
       <figcaption class="original-plaque">
-        <div>
-          <span class="plaque-index">NO. 0${idx + 1} · SCARLET ORIGINAL</span>
-          <h3 class="plaque-title">${escapeHtml(item.title)}</h3>
-          <p class="plaque-caption">${escapeHtml(item.caption)}</p>
+        <div class="plaque-top">
+          <span class="plaque-index">NO. 0${idx + 1} · ORIGINAL</span>
         </div>
-        <a href="${escapeHtml(item.src)}" download="${escapeHtml(item.downloadName)}" class="btn btn-secondary btn-sm">
-          高清保存
-        </a>
+        <h3 class="plaque-title">
+          ${escapeHtml(item.title)}
+          <span class="plaque-sub">· ${escapeHtml(item.subtitle)}</span>
+        </h3>
+        <p class="plaque-caption">${escapeHtml(item.caption)}</p>
+        <div class="plaque-actions">
+          <button
+            type="button"
+            class="gallery-link-btn"
+            data-open-lightbox="originals"
+            data-item-id="${escapeHtml(item.id)}"
+          >
+            查看无裁剪全图
+          </button>
+          <a href="${escapeHtml(item.src)}" download="${escapeHtml(item.downloadName)}" class="gallery-dl-link">
+            高清保存
+          </a>
+        </div>
       </figcaption>
     </figure>
-  `).join('');
+  `
+  ).join('');
+
+  observeReveals(el.originalsShowcase);
 }
 
-/* Curated Gallery */
+/* Curated Gallery (Separated Wallpapers 15 = 5x3 & Avatars 9 = 3x3) */
 function renderGalleryTabs() {
   const counts = countByCategory(GALLERY_ITEMS, GALLERY_CATEGORIES);
   el.galleryTabs.innerHTML = GALLERY_CATEGORIES.map((cat) => {
@@ -239,60 +314,115 @@ function renderGalleryTabs() {
   }).join('');
 }
 
-function renderGalleryGrid() {
-  const items = filterGalleryItems(GALLERY_ITEMS, state.galleryCategory);
-  el.galleryGrid.classList.toggle('is-avatar-mode', state.galleryCategory === 'avatar');
+function buildGalleryCardHtml(item, idx) {
+  const isAvatar = item.type === 'avatar';
+  const stagger = (idx % 3) * 90;
+  const driftDelay = ((idx * 3.5) % 14).toFixed(1);
 
-  el.galleryGrid.innerHTML = items
-    .map((item) => {
-      const isAvatar = item.type === 'avatar';
-      return `
-        <article class="gallery-card ${isAvatar ? 'is-avatar' : ''}">
+  return `
+    <article
+      class="gallery-card reveal-card ${isAvatar ? 'is-avatar' : ''}"
+      style="--stagger: ${stagger}ms; --drift-delay: -${driftDelay}s;"
+    >
+      <button
+        type="button"
+        class="gallery-thumb-btn"
+        data-open-lightbox="gallery"
+        data-item-id="${escapeHtml(item.id)}"
+        aria-label="全屏查看 ${escapeHtml(item.title)}"
+      >
+        <img
+          src="${escapeHtml(item.src)}"
+          alt="${escapeHtml(item.title)}"
+          width="${item.width}"
+          height="${item.height}"
+          loading="lazy"
+        />
+        <span class="gallery-cat-tag">${escapeHtml(item.categoryLabel)}</span>
+      </button>
+
+      <div class="gallery-body">
+        <h3 class="gallery-title">${escapeHtml(item.title)}</h3>
+        <p class="gallery-caption">${escapeHtml(item.caption)}</p>
+        <div class="gallery-footer">
           <button
             type="button"
-            class="gallery-thumb-btn"
+            class="gallery-link-btn"
             data-open-lightbox="gallery"
             data-item-id="${escapeHtml(item.id)}"
-            aria-label="全屏查看 ${escapeHtml(item.title)}"
           >
-            <img
-              src="${escapeHtml(item.src)}"
-              alt="${escapeHtml(item.title)}"
-              width="${item.width}"
-              height="${item.height}"
-              loading="lazy"
-            />
-            <span class="gallery-cat-tag">${escapeHtml(item.categoryLabel)}</span>
+            查看大图
           </button>
-
-          <div class="gallery-body">
-            <h3 class="gallery-title">${escapeHtml(item.title)}</h3>
-            <p class="gallery-caption">${escapeHtml(item.caption)}</p>
-            <div class="gallery-footer">
-              <button
-                type="button"
-                class="gallery-link-btn"
-                data-open-lightbox="gallery"
-                data-item-id="${escapeHtml(item.id)}"
-              >
-                查看大图
-              </button>
-              <a
-                href="${escapeHtml(item.src)}"
-                download="${escapeHtml(item.downloadName)}"
-                class="gallery-dl-link"
-              >
-                ${isAvatar ? '存为头像' : '保存壁纸'}
-              </a>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join('');
+          <a
+            href="${escapeHtml(item.src)}"
+            download="${escapeHtml(item.downloadName)}"
+            class="gallery-dl-link"
+          >
+            ${isAvatar ? '存为头像' : '保存壁纸'}
+          </a>
+        </div>
+      </div>
+    </article>
+  `;
 }
 
-/* Lightbox */
+function renderGalleryGrid() {
+  const filtered = filterGalleryItems(GALLERY_ITEMS, state.galleryCategory);
+  const { wallpapers, avatars } = partitionGalleryByType(filtered);
+  const showBandHeaders = state.galleryCategory === 'all';
+  const blocks = [];
+
+  if (wallpapers.length > 0) {
+    blocks.push(`
+      <div class="gallery-band">
+        ${
+          showBandHeaders
+            ? `
+          <div class="gallery-band-head">
+            <h3 class="gallery-band-title">
+              <span>精选壁纸</span>
+              <span class="gallery-band-badge">${wallpapers.length} 张</span>
+            </h3>
+            <span class="gallery-band-hint">3 列满行陈列 · 悬浮聚焦进入画面</span>
+          </div>
+        `
+            : ''
+        }
+        <div class="gallery-grid">
+          ${wallpapers.map((item, i) => buildGalleryCardHtml(item, i)).join('')}
+        </div>
+      </div>
+    `);
+  }
+
+  if (avatars.length > 0) {
+    blocks.push(`
+      <div class="gallery-band">
+        ${
+          showBandHeaders
+            ? `
+          <div class="gallery-band-head">
+            <h3 class="gallery-band-title">
+              <span>精选头像墙</span>
+              <span class="gallery-band-badge">${avatars.length} 张</span>
+            </h3>
+            <span class="gallery-band-hint">独立方图展区 · 3 列满行不混排</span>
+          </div>
+        `
+            : ''
+        }
+        <div class="gallery-grid">
+          ${avatars.map((item, i) => buildGalleryCardHtml(item, i)).join('')}
+        </div>
+      </div>
+    `);
+  }
+
+  el.gallerySections.innerHTML = blocks.join('');
+  observeReveals(el.gallerySections);
+}
+
+/* Fullscreen Lightbox */
 function renderLightbox() {
   const item = state.lightboxList[state.lightboxIndex];
   if (!item) return;
@@ -307,7 +437,7 @@ function renderLightbox() {
 }
 
 function openLightboxById(itemId, scope = 'all') {
-  let list = ALL_LIGHTBOX_ITEMS;
+  let list = ALL_WORKS;
   if (scope === 'originals') {
     list = ORIGINALS;
   } else if (scope === 'gallery') {
@@ -334,7 +464,9 @@ function openSingleLightbox(customItem) {
 
 function closeLightbox() {
   el.lightbox.hidden = true;
-  document.body.style.overflow = '';
+  if (!state.tourOpen) {
+    document.body.style.overflow = '';
+  }
 }
 
 function stepLightbox(delta) {
@@ -343,24 +475,96 @@ function stepLightbox(delta) {
   renderLightbox();
 }
 
-/* 2027 Fortune & Blind Box */
+/* Cinema World Walkthrough Mode */
+function renderTourSlide(index) {
+  const safeIdx = getCircularIndex(index, 0, ALL_WORKS.length);
+  state.tourIndex = safeIdx;
+  const item = ALL_WORKS[safeIdx];
+
+  const incoming = state.tourSlot === 'A' ? el.tourImgB : el.tourImgA;
+  const outgoing = state.tourSlot === 'A' ? el.tourImgA : el.tourImgB;
+  state.tourSlot = state.tourSlot === 'A' ? 'B' : 'A';
+
+  const isPortraitOrSquare = item.height >= item.width;
+  incoming.classList.remove('is-active');
+  incoming.classList.toggle('is-portrait-fit', isPortraitOrSquare);
+  incoming.src = item.src;
+  incoming.alt = item.title;
+
+  // Restart Ken Burns approach animation cleanly
+  void incoming.offsetWidth;
+  incoming.classList.add('is-active');
+  outgoing.classList.remove('is-active');
+
+  el.tourCounter.textContent = `${String(safeIdx + 1).padStart(2, '0')} / ${String(ALL_WORKS.length).padStart(2, '0')}`;
+  el.tourBadge.textContent = item.categoryLabel;
+  el.tourTitle.textContent = item.title;
+  el.tourCaption.textContent = item.caption;
+  el.tourDownloadBtn.href = item.src;
+  el.tourDownloadBtn.setAttribute('download', item.downloadName || 'scarlet-scene.jpg');
+  el.tourProgressFill.style.width = `${((safeIdx + 1) / ALL_WORKS.length) * 100}%`;
+}
+
+function scheduleTourNext() {
+  window.clearTimeout(state.tourTimer);
+  if (!state.tourOpen || state.tourPaused) return;
+  state.tourTimer = window.setTimeout(() => {
+    renderTourSlide(state.tourIndex + 1);
+    scheduleTourNext();
+  }, 6500);
+}
+
+function openCinemaTour(startIndex = 0) {
+  state.tourOpen = true;
+  state.tourPaused = false;
+  el.cinemaTour.hidden = false;
+  el.cinemaTour.classList.remove('is-paused');
+  el.tourPauseBtn.textContent = '暂停漫游';
+  document.body.style.overflow = 'hidden';
+
+  renderTourSlide(startIndex);
+  scheduleTourNext();
+  updateMusicButtons(!el.cinemaVideo.paused && !el.cinemaVideo.ended);
+}
+
+function closeCinemaTour() {
+  state.tourOpen = false;
+  window.clearTimeout(state.tourTimer);
+  el.cinemaTour.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function toggleTourPause() {
+  state.tourPaused = !state.tourPaused;
+  el.cinemaTour.classList.toggle('is-paused', state.tourPaused);
+  el.tourPauseBtn.textContent = state.tourPaused ? '继续漫游' : '暂停漫游';
+  if (state.tourPaused) {
+    window.clearTimeout(state.tourTimer);
+  } else {
+    scheduleTourNext();
+  }
+}
+
+/* 2027 Fortune Ritual & Mega Effects */
 function updateDrawCountUI() {
   el.drawCountBadge.textContent = `已摇签 ${state.drawCount} 次`;
 }
 
-function animateFortuneCard() {
-  el.fortuneCard.classList.remove('is-shaking');
-  // force reflow to restart animation cleanly
-  void el.fortuneCard.offsetWidth;
-  el.fortuneCard.classList.add('is-shaking');
+function triggerSealRitual() {
+  el.sealEmblem.classList.remove('is-ritual');
+  void el.sealEmblem.offsetWidth;
+  el.sealEmblem.classList.add('is-ritual');
 }
 
 function renderFortuneResult(fortune) {
-  el.fortuneCard.classList.remove('is-idle');
+  el.fortuneCard.classList.remove('is-idle', 'is-drawing', 'is-revealed');
+  void el.fortuneCard.offsetWidth;
+  el.fortuneCard.classList.add('is-revealed');
+
   el.fortuneCard.innerHTML = `
     <div class="fortune-result">
       <div>
-        <span class="fortune-rank">${escapeHtml(fortune.rank)}</span>
+        <span class="fortune-rank is-stamped">${escapeHtml(fortune.rank)}</span>
         <h4 class="fortune-keyword">${escapeHtml(fortune.keyword)}</h4>
         <p class="fortune-poem">${escapeHtml(fortune.poem)}</p>
         <p class="fortune-advice">${escapeHtml(fortune.advice)}</p>
@@ -406,11 +610,14 @@ function renderFortuneResult(fortune) {
 
 function renderBlindBoxResult(item) {
   const isAvatar = item.type === 'avatar';
-  el.fortuneCard.classList.remove('is-idle');
+  el.fortuneCard.classList.remove('is-idle', 'is-drawing', 'is-revealed');
+  void el.fortuneCard.offsetWidth;
+  el.fortuneCard.classList.add('is-revealed');
+
   el.fortuneCard.innerHTML = `
     <div class="fortune-result">
       <div>
-        <span class="fortune-rank">新春盲盒 · ${escapeHtml(item.categoryLabel)}</span>
+        <span class="fortune-rank is-stamped">新春盲盒 · ${escapeHtml(item.categoryLabel)}</span>
         <h4 class="fortune-keyword">${escapeHtml(item.title)}</h4>
         <p class="fortune-poem">${escapeHtml(item.caption)}</p>
         <p class="fortune-advice">盲盒已拆开！如果正好戳中你的审美，点下方直接把这张${isAvatar ? '新年头像' : '高清壁纸'}带走吧。</p>
@@ -440,31 +647,88 @@ function renderBlindBoxResult(item) {
 }
 
 function drawFortune() {
+  if (state.isDrawing) return;
   const picked = pickRandomItem(FORTUNES, state.lastFortuneId);
   if (!picked) return;
-  state.lastFortuneId = picked.id;
-  state.drawCount += 1;
-  saveDrawCount(state.drawCount);
-  updateDrawCountUI();
-  renderFortuneResult(picked);
-  animateFortuneCard();
-  fireworks.burst();
-  showToast(`抽中「${picked.rank} · ${picked.keyword}」`);
+
+  state.isDrawing = true;
+  el.drawFortuneBtn.disabled = true;
+  el.drawFortuneBtn.textContent = '摇签祈福中…';
+  triggerSealRitual();
+
+  el.fortuneCard.classList.remove('is-idle', 'is-revealed');
+  el.fortuneCard.classList.add('is-drawing');
+  el.fortuneCard.innerHTML = `
+    <div class="fortune-drawing-state">
+      <div class="drawing-orb" aria-hidden="true"></div>
+      <p class="drawing-text">正在为你摇出 2027 上上签…</p>
+      <p class="drawing-sub">心诚则灵，马上揭晓</p>
+    </div>
+  `;
+
+  window.setTimeout(() => {
+    state.isDrawing = false;
+    state.lastFortuneId = picked.id;
+    state.drawCount += 1;
+    saveDrawCount(state.drawCount);
+    updateDrawCountUI();
+
+    el.drawFortuneBtn.disabled = false;
+    el.drawFortuneBtn.textContent = '摇一支 2027 好运签';
+
+    renderFortuneResult(picked);
+    fireworks.burstMega();
+    playFortuneChime();
+    showToast(`恭喜抽中「${picked.rank} · ${picked.keyword}」`);
+  }, 760);
 }
 
 function drawBlindBox() {
+  if (state.isDrawing) return;
   const picked = pickRandomItem(GALLERY_ITEMS, state.lastBlindBoxId);
   if (!picked) return;
+
   state.lastBlindBoxId = picked.id;
+  triggerSealRitual();
   renderBlindBoxResult(picked);
-  animateFortuneCard();
   fireworks.burst();
+  playFortuneChime();
   showToast(`盲盒解锁：${picked.title}`);
+}
+
+/* Extensible Footer Portals */
+function renderPortals() {
+  el.portalGrid.innerHTML = PORTAL_LINKS.map((portal) => {
+    const hasUrl = Boolean(portal.url && portal.url.trim());
+    if (hasUrl) {
+      const attrs = portal.external ? 'target="_blank" rel="noopener noreferrer"' : '';
+      return `
+        <a href="${escapeHtml(portal.url)}" ${attrs} class="portal-card">
+          <div class="portal-top">
+            <span class="portal-badge">${escapeHtml(portal.badge || '入口')}</span>
+            <span class="portal-arrow" aria-hidden="true">↗</span>
+          </div>
+          <h3 class="portal-title">${escapeHtml(portal.title)}</h3>
+          <p class="portal-desc">${escapeHtml(portal.desc)}</p>
+        </a>
+      `;
+    }
+
+    return `
+      <div class="portal-card is-reserved" aria-disabled="true">
+        <div class="portal-top">
+          <span class="portal-badge">${escapeHtml(portal.badge || '预留')}</span>
+          <span class="portal-arrow" aria-hidden="true">＋</span>
+        </div>
+        <h3 class="portal-title">${escapeHtml(portal.title)}</h3>
+        <p class="portal-desc">${escapeHtml(portal.desc)}</p>
+      </div>
+    `;
+  }).join('');
 }
 
 /* Events */
 function bindEvents() {
-  // Theme toggle
   el.themeToggle.addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme') || loadTheme();
     const next = current === 'dark' ? 'light' : 'dark';
@@ -473,13 +737,15 @@ function bindEvents() {
     showToast(next === 'dark' ? '已切回暗夜绯红电影馆' : '已切换至暖宣纸美术馆');
   });
 
-  // Hero playback actions
   const launchAlleyFireworks = () => {
     document.getElementById('cinema').scrollIntoView({ behavior: 'smooth' });
     selectTrack(0, true);
   };
   el.heroPlayBtn.addEventListener('click', launchAlleyFireworks);
   el.heroFramePlayBtn.addEventListener('click', launchAlleyFireworks);
+
+  el.heroTourBtn.addEventListener('click', () => openCinemaTour(0));
+  el.openTourBtn.addEventListener('click', () => openCinemaTour(0));
 
   el.ambientBrowseBtn.addEventListener('click', () => {
     if (el.cinemaVideo.paused) {
@@ -491,7 +757,6 @@ function bindEvents() {
     showToast('已开启背景续播，慢慢逛展吧');
   });
 
-  // Track selection
   el.trackList.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-track-index]');
     if (!btn) return;
@@ -507,15 +772,14 @@ function bindEvents() {
     selectTrack(idx, true);
   });
 
-  // Sync video events with mini player & track list
   el.cinemaVideo.addEventListener('play', () => {
     showMiniPlayer(true);
-    updateMiniPlayIcon(true);
+    updateMusicButtons(true);
     renderTrackList();
   });
 
   el.cinemaVideo.addEventListener('pause', () => {
-    updateMiniPlayIcon(false);
+    updateMusicButtons(false);
     renderTrackList();
   });
 
@@ -533,7 +797,6 @@ function bindEvents() {
     el.miniProgressFill.style.width = `${pct}%`;
   });
 
-  // Mini player controls
   el.miniPlayBtn.addEventListener('click', () => {
     if (el.cinemaVideo.paused) {
       el.cinemaVideo.play().catch(() => showToast('请点一下播放键开启声音'));
@@ -563,7 +826,6 @@ function bindEvents() {
     el.cinemaVideo.currentTime = dur * ratio;
   });
 
-  // Gallery tabs
   el.galleryTabs.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-gallery-category]');
     if (!btn) return;
@@ -572,7 +834,6 @@ function bindEvents() {
     renderGalleryGrid();
   });
 
-  // Lightbox triggers
   document.addEventListener('click', (event) => {
     const trigger = event.target.closest('[data-open-lightbox]');
     if (!trigger) return;
@@ -588,12 +849,48 @@ function bindEvents() {
     }
   });
 
-  // Fortune actions
+  // Cinema Tour controls
+  el.tourCloseBtn.addEventListener('click', closeCinemaTour);
+  el.tourPauseBtn.addEventListener('click', toggleTourPause);
+  el.tourPrevBtn.addEventListener('click', () => {
+    renderTourSlide(state.tourIndex - 1);
+    scheduleTourNext();
+  });
+  el.tourNextBtn.addEventListener('click', () => {
+    renderTourSlide(state.tourIndex + 1);
+    scheduleTourNext();
+  });
+  el.tourMusicBtn.addEventListener('click', () => {
+    if (el.cinemaVideo.paused) {
+      selectTrack(state.trackIndex, true);
+    } else {
+      el.cinemaVideo.pause();
+    }
+  });
+
+  // Fortune
   el.drawFortuneBtn.addEventListener('click', drawFortune);
   el.randomBoxBtn.addEventListener('click', drawBlindBox);
 
-  // Keyboard shortcuts
+  // Global keyboard shortcuts
   document.addEventListener('keydown', (event) => {
+    if (state.tourOpen) {
+      if (event.key === 'Escape') closeCinemaTour();
+      if (event.key === 'ArrowLeft') {
+        renderTourSlide(state.tourIndex - 1);
+        scheduleTourNext();
+      }
+      if (event.key === 'ArrowRight') {
+        renderTourSlide(state.tourIndex + 1);
+        scheduleTourNext();
+      }
+      if (event.key === ' ') {
+        event.preventDefault();
+        toggleTourPause();
+      }
+      return;
+    }
+
     if (el.lightbox.hidden) return;
     if (event.key === 'Escape') closeLightbox();
     if (event.key === 'ArrowLeft') stepLightbox(-1);
@@ -606,6 +903,7 @@ function init() {
   renderOriginals();
   renderGalleryTabs();
   renderGalleryGrid();
+  renderPortals();
   updateDrawCountUI();
   bindEvents();
 }

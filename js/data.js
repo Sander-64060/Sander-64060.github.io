@@ -26,10 +26,12 @@ export const TRACKS = [
 export const ORIGINALS = [
   {
     id: 'orig-alley-fireworks',
-    title: '巷口烟火 · 把大雨留在昨天门外',
+    title: '巷口烟火',
+    subtitle: '把大雨留在昨天门外',
     category: 'originals',
     categoryLabel: 'Scarlet 原创',
     aspect: 'wide',
+    focusPos: 'center center',
     width: 1600,
     height: 900,
     src: './assets/media/originals/alley-fireworks.jpg',
@@ -38,10 +40,12 @@ export const ORIGINALS = [
   },
   {
     id: 'orig-moonlit-piano',
-    title: '月下琴音 · 深夜独奏',
+    title: '月下琴音',
+    subtitle: '深夜独奏',
     category: 'originals',
     categoryLabel: 'Scarlet 原创',
     aspect: 'portrait',
+    focusPos: 'center 72%',
     width: 900,
     height: 1600,
     src: './assets/media/originals/moonlit-piano.jpg',
@@ -50,10 +54,12 @@ export const ORIGINALS = [
   },
   {
     id: 'orig-scarlet-arcade',
-    title: '雨夜法式长廊 · Scarlet',
+    title: '雨夜法式长廊',
+    subtitle: 'Scarlet',
     category: 'originals',
     categoryLabel: 'Scarlet 原创',
     aspect: 'portrait',
+    focusPos: 'center 72%',
     width: 900,
     height: 1600,
     src: './assets/media/originals/scarlet-arcade.jpg',
@@ -160,7 +166,7 @@ export const GALLERY_ITEMS = [
     caption: '涂鸦海堤、粉橙晚霞与永远陪在身旁的搭档。',
   },
 
-  // 山水与治愈 (4)
+  // 山水与治愈 (5)
   {
     id: 'wp-08',
     title: '秋枫烟雨 · 湖畔楼阁',
@@ -209,8 +215,20 @@ export const GALLERY_ITEMS = [
     downloadName: 'Scarlet精选-雪夜书桌.jpg',
     caption: '窗外飘着碎雪，桌上一杯热饮与摊开的书页，冬天最舒服的角落。',
   },
+  {
+    id: 'wp-15',
+    title: '极光花海 · 仰望流星',
+    category: 'scenery',
+    categoryLabel: '山水与治愈',
+    type: 'wallpaper',
+    width: 1400,
+    height: 817,
+    src: './assets/media/wallpapers/wp-15-aurora-flowers.jpg',
+    downloadName: 'Scarlet精选-极光花海.jpg',
+    caption: '穿过粉红花海奔向极光与流星坠落的夜空，像一帧缓缓驶来的电影。',
+  },
 
-  // 迎春祝福 (3)
+  // 迎春祝福 (3) — 共 15 张壁纸（桌面端 3 列 × 5 满行）
   {
     id: 'wp-12',
     title: '所求皆如愿 · 一岁一礼',
@@ -248,7 +266,7 @@ export const GALLERY_ITEMS = [
     caption: '人生是旷野，不是轨道。新的一年放慢脚步，去吹自己喜欢的风。',
   },
 
-  // 精选头像 (8)
+  // 精选头像 (9) — 桌面端独立 3 列 × 3 满行，不与壁纸混行
   {
     id: 'av-01',
     title: '霓虹雨夜',
@@ -260,6 +278,18 @@ export const GALLERY_ITEMS = [
     src: './assets/media/avatars/av-01-neon-rain.jpg',
     downloadName: 'Scarlet头像-霓虹雨夜.jpg',
     caption: '红黑霓虹雨夜张力拉满，换上瞬间自带高冷主角滤镜。',
+  },
+  {
+    id: 'av-09',
+    title: '墨蓝金簪 · 百合特写',
+    category: 'avatar',
+    categoryLabel: '精选头像',
+    type: 'avatar',
+    width: 607,
+    height: 607,
+    src: './assets/media/avatars/av-09-lily-hairpin.jpg',
+    downloadName: 'Scarlet头像-墨蓝金簪百合.jpg',
+    caption: '墨蓝长发配金簪红珠与素白百合，清冷惊艳的电影级特写。',
   },
   {
     id: 'av-02',
@@ -409,14 +439,14 @@ export const FORTUNES = [
     downloadName: '2027烟火签-巷口烟火.jpg',
   },
   {
-    id: 'f-smooth-av',
-    rank: '平安签 · 常安',
-    keyword: '万事胜意',
-    poem: '春风拂槛露华浓，所行皆坦途，所遇皆良善，岁岁常安康。',
-    advice: '换个清爽的新年头像，把旧日琐碎一键归档，轻装走进 2027 吧。',
-    giftLabel: '附赠新年头像 · 顺字祈福',
-    image: './assets/media/avatars/av-08-smooth-luck.jpg',
-    downloadName: '2027平安签-顺字祈福头像.jpg',
+    id: 'f-aurora',
+    rank: '星辰签 · 奇遇',
+    keyword: '极光入梦',
+    poem: '越过粉红花海，头顶整片极光与流星都在替你照亮下一段远行。',
+    advice: '保持对新世界的好奇心，今年会遇到让你忍不住想分享给全世界的好作品。',
+    giftLabel: '附赠星空壁纸 · 极光花海',
+    image: './assets/media/wallpapers/wp-15-aurora-flowers.jpg',
+    downloadName: '2027星辰签-极光花海.jpg',
   },
   {
     id: 'f-moon',
@@ -427,5 +457,48 @@ export const FORTUNES = [
     giftLabel: '附赠新年头像 · 满月古树',
     image: './assets/media/avatars/av-05-moon-tree.jpg',
     downloadName: '2027星月签-满月古树头像.jpg',
+  },
+];
+
+/**
+ * 底部扩展传送门接口（未来写新网站、子页面或在线工具时，直接在这里修改或追加对象即可自动渲染）：
+ * - title: 入口标题
+ * - desc: 一句话说明
+ * - badge: 右上角小标签（如 "在线" / "新工具" / "预留接口"）
+ * - url: 跳转链接（填绝对 URL 如 "https://..." 或相对路径如 "./tool/"；留空 '' 时显示为待解锁预留卡）
+ * - external: true 新窗口打开，false 当前页跳转
+ */
+export const PORTAL_LINKS = [
+  {
+    id: 'portal-github',
+    title: 'GitHub 主页',
+    desc: '查看全部代码仓库与后续更新足迹',
+    badge: '在线',
+    url: 'https://github.com/Sander-64060',
+    external: true,
+  },
+  {
+    id: 'portal-repos',
+    title: '项目仓库合集',
+    desc: '未来折腾的新工具、网页与小实验都会收纳于此',
+    badge: '仓库',
+    url: 'https://github.com/Sander-64060?tab=repositories',
+    external: true,
+  },
+  {
+    id: 'portal-next-1',
+    title: '下一站 · 新项目入口',
+    desc: '扩展接口已就绪，在 js/data.js 的 PORTAL_LINKS 填入链接即自动启用',
+    badge: '预留接口',
+    url: '',
+    external: true,
+  },
+  {
+    id: 'portal-next-2',
+    title: '更多独立小站 · 待解锁',
+    desc: '可随时挂载新页面、轻量工具或主题专题页跳转',
+    badge: '预留接口',
+    url: '',
+    external: true,
   },
 ];
